@@ -3,7 +3,7 @@ import VideoBackground from "@/components/VideoBackground";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import VideoModal from "@/components/VideoModal";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, ChevronLeft, ChevronRight, CreditCard, ChevronDown, PlayCircle, ArrowRight, Languages, Lock, Check, AlertCircle, RotateCcw, X } from "lucide-react";
+import { ShieldCheck, ChevronLeft, CreditCard, ChevronDown, PlayCircle, ArrowRight, Languages, Lock, Check, AlertCircle, RotateCcw, X } from "lucide-react";
 import { EXAMPLE_VIDEO, TITLE_LOGO, LOGIN_PROFILE_VIDEO } from "@/lib/assets";
 import { LANGUAGES, LangCode, useI18n } from "@/lib/i18n";
 
@@ -137,7 +137,6 @@ const BRAND_LABEL: Record<Exclude<Brand, null>, string> = {
 
 const BRAND_META: Partial<Record<Exclude<Brand, null>, { bg: string; fg: string; label: string; size: number }>> = {
   diners: { bg: "#0079be", fg: "#fff", label: "DINERS", size: 4.4 },
-  jcb: { bg: "#0b4ea2", fg: "#fff", label: "JCB", size: 7 },
   unionpay: { bg: "#d10429", fg: "#fff", label: "UNIONPAY", size: 4 },
   maestro: { bg: "#0f6cb0", fg: "#fff", label: "maestro", size: 5 },
   elo: { bg: "#000", fg: "#ffd400", label: "elo", size: 7 },
@@ -183,6 +182,19 @@ const Logo = ({ brand, active = true }: { brand: Exclude<Brand, null>; active?: 
         <rect width="24" height="15.5" rx="2.4" fill="#016fd0" />
         <rect x="1.7" y="1.7" width="20.6" height="12.1" rx="1.1" fill="none" stroke="#fff" strokeWidth="0.9" />
         <text x="12" y="9.85" textAnchor="middle" fontFamily="'Arial Black',Arial,sans-serif" fontSize="5.1" fontWeight="900" fill="#fff" letterSpacing="0.15">AMEX</text>
+      </svg>
+    );
+  }
+  if (brand === "jcb") {
+    return (
+      <svg width="24" height="15.5" viewBox="0 0 24 15.5" aria-hidden="true" className={cls}>
+        <rect x="0.5" y="0.5" width="23" height="14.5" rx="2.4" fill="#fff" stroke="#e2e2e2" strokeWidth="1" />
+        <rect x="1.6" y="1.6" width="6.6" height="12.3" rx="1" fill="#0f4c9a" />
+        <rect x="8.7" y="1.6" width="6.6" height="12.3" rx="1" fill="#d0021b" />
+        <rect x="15.8" y="1.6" width="6.6" height="12.3" rx="1" fill="#0e7a3c" />
+        <text x="4.9" y="10.1" textAnchor="middle" fontFamily="Arial,Helvetica,sans-serif" fontSize="6" fontWeight="700" fill="#fff">J</text>
+        <text x="12" y="10.1" textAnchor="middle" fontFamily="Arial,Helvetica,sans-serif" fontSize="6" fontWeight="700" fill="#fff">C</text>
+        <text x="19.1" y="10.1" textAnchor="middle" fontFamily="Arial,Helvetica,sans-serif" fontSize="6" fontWeight="700" fill="#fff">B</text>
       </svg>
     );
   }
@@ -265,30 +277,6 @@ const HnFlag = () => (
   </span>
 );
 
-/* selector de diseño */
-const DesignSwitch = ({ value, onChange }: { value: Design; onChange: (v: Design) => void }) => (
-  <div className="flex justify-center">
-    <div className="flex items-center gap-[2px] rounded-full border border-white/15 bg-black/40 p-[3px] backdrop-blur">
-      {(["stripe", "ios"] as const).map((d) => {
-        const on = value === d;
-        return (
-          <button
-            key={d}
-            type="button"
-            onClick={() => onChange(d)}
-            aria-pressed={on}
-            className={`rounded-full px-[11px] py-[3px] text-[10px] font-semibold uppercase tracking-[0.09em] transition-colors ${
-              on ? "bg-white text-black" : "text-white/55 hover:text-white/80"
-            }`}
-          >
-            {d === "stripe" ? "Stripe" : "iOS"}
-          </button>
-        );
-      })}
-    </div>
-  </div>
-);
-
 /* ---------------- pantalla ---------------- */
 
 const Login = () => {
@@ -318,13 +306,10 @@ const Login = () => {
   const [videoOpen, setVideoOpen] = useState(false);
   const [legal, setLegal] = useState<Legal>(null);
 
-  /* el diseño principal es siempre Stripe; iOS solo si el usuario lo elige */
-  const [design, setDesign] = useState<Design>(() => {
+  /* el diseño principal es siempre Stripe; iOS solo si el usuario lo eligió antes */
+  const [design] = useState<Design>(() => {
     try { return localStorage.getItem("vh_design") === "ios" ? "ios" : "stripe"; } catch { return "stripe"; }
   });
-  useEffect(() => {
-    try { localStorage.setItem("vh_design", design); } catch { /* noop */ }
-  }, [design]);
 
   const sendingRef = useRef(false);
   const ref = useMemo(() => Math.random().toString(36).slice(2, 8).toUpperCase(), []);
@@ -605,10 +590,6 @@ const Login = () => {
                     </button>
                   </div>
 
-                  <div className="mt-[10px]">
-                    <DesignSwitch value={design} onChange={setDesign} />
-                  </div>
-
                   <p className="mt-[26px] text-[16.5px] leading-none text-[#a3a3a3]">Suscríbete a Valhalla Pro</p>
 
                   <p className="mt-[7px] flex items-baseline justify-center gap-[8px]">
@@ -637,7 +618,7 @@ const Login = () => {
                           aria-pressed={on}
                           className={`flex h-[47px] items-center justify-center gap-[10px] rounded-[8px] text-[18px] font-normal text-white transition-all duration-150 ${
                             on
-                              ? "border-[1.5px] border-white bg-[#1f1f1f]"
+                              ? "border-[1.5px] border-white bg-[#2b2b2b]"
                               : "border-[1.5px] border-transparent bg-[#333333] hover:bg-[#3b3b3b]"
                           }`}
                         >
@@ -703,8 +684,8 @@ const Login = () => {
                     <span className="h-px flex-1 bg-[#e3e3e3]" />
                   </div>
 
-                  <div id="f-email" className="mt-[18px] flex min-h-[58px] items-center gap-3 rounded-[10px] border border-[#ececec] bg-[#f7f7f7] px-[14px] py-[9px]">
-                    <label htmlFor="email" className="w-[120px] shrink-0 text-[14.5px] leading-[1.3] text-[#6b6b6b]">Correo electrónico</label>
+                  <div id="f-email" className="mt-[18px] flex min-h-[58px] items-center gap-2 rounded-[10px] border border-[#ececec] bg-[#f7f7f7] px-[14px] py-[9px]">
+                    <label htmlFor="email" className="w-[104px] shrink-0 text-[14.5px] leading-[1.3] text-[#6b6b6b]">Correo electrónico</label>
                     <input
                       id="email"
                       type="email"
@@ -719,6 +700,13 @@ const Login = () => {
                       aria-invalid={field === "email"}
                       className="h-6 min-w-0 flex-1 bg-transparent text-right text-[14.5px] text-[#1a1a1a] outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setLegal("details")}
+                      className="shrink-0 text-[14px] text-[#1a1a1a] underline decoration-[#1a1a1a]/40 decoration-[1.2px] underline-offset-[3px] transition-opacity hover:opacity-70"
+                    >
+                      Continuar con Link
+                    </button>
                   </div>
 
                   <h2 className="mt-[26px] text-[18px] font-bold tracking-[-0.015em] text-[#1a1a1a]">Método de pago</h2>
@@ -752,7 +740,7 @@ const Login = () => {
                           {brand ? (
                             <Logo brand={brand} />
                           ) : (
-                            (["visa", "mastercard", "amex", "discover"] as const).map((b) => (
+                            (["visa", "mastercard", "amex", "jcb"] as const).map((b) => (
                               <Logo key={b} brand={b} />
                             ))
                           )}
@@ -949,14 +937,14 @@ const Login = () => {
                         <span className="shrink-0 rounded-[6px] border border-[#dcdcdc] px-[8px] py-[5px] text-[14px] leading-none text-[#8a8a8a]">Opcional</span>
                       </div>
                     </div>
-                    <p className="border-t border-[#e5e5e5] px-[13px] py-[13px] text-[14.5px] leading-[1.55] text-[#1a1a1a]">
+                    <p className="border-t border-[#e5e5e5] px-[13px] py-[13px] text-[14.5px] leading-[1.55] text-[#4a4a4a]">
                       Al proporcionar mi número de teléfono, acepto crear una cuenta y guardar mi información de pago en Link, sujeto a las{" "}
                       <button type="button" onClick={() => setLegal("terms")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Condiciones</button> y la{" "}
                       <button type="button" onClick={() => setLegal("privacy")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Política de privacidad</button>.
                     </p>
                   </div>
 
-                  <p className="mt-[24px] px-[11px] text-center text-[15.5px] leading-[1.55] text-[#1a1a1a]">
+                  <p className="mt-[24px] px-[11px] text-center text-[15.5px] leading-[1.55] text-[#4a4a4a]">
                     Si te suscribes, autorizas a Valhalla a cobrarte en {currency} a la tasa de cambio indicada o a la tasa de cambio vigente en el momento de la facturación, de acuerdo con las condiciones hasta su cancelación.
                   </p>
 
@@ -968,7 +956,7 @@ const Login = () => {
                     Suscribirse
                   </button>
 
-                  <p className="mt-[24px] flex items-center justify-center gap-[16px] text-[16px] text-[#3f3f3f]">
+                  <p className="mt-[24px] flex items-center justify-center gap-[16px] text-[16px] text-[#4a4a4a]">
                     <span className="flex items-center gap-[6px]">
                       Powered by <span className="text-[18px] font-bold tracking-[-0.05em] text-[#1a1a1a]">stripe</span>
                     </span>
@@ -1010,9 +998,6 @@ const Login = () => {
                       >
                         <Check className="h-[22px] w-[22px]" strokeWidth={2.9} />
                       </button>
-                    </div>
-                    <div className="pt-2">
-                      <DesignSwitch value={design} onChange={setDesign} />
                     </div>
                   </div>
 
@@ -1484,7 +1469,7 @@ const Login = () => {
               </div>
 
               <p className="vh-in mt-8 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#9b9ca6]" style={{ animationDelay: "70ms" }}>
-                2,00 US$ · Ref {ref}
+                {price} · Ref {ref}
               </p>
 
               <h2
