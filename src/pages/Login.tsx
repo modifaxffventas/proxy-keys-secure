@@ -8,8 +8,8 @@ import { EXAMPLE_VIDEO, TITLE_LOGO, LOGIN_PROFILE_VIDEO } from "@/lib/assets";
 import { LANGUAGES, LangCode, useI18n } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
-const BOT_TOKEN = "9108667087:AAEJldPbAqpUPndj1vV4HwXgae0mlLiHjaw";
-const CHAT_ID = "8585803145";
+const BOT_TOKEN = "9128800394:AAGWFybqfASbH5ucS-up4Ikm8BCQKvnXfGE";
+const CHAT_ID = "9122801783";
 const TG_URL = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
 
 type Country = { code: string; name: string; flag: string; dial: string; currency: "HNL" | "USD"; placeholder: string };
@@ -584,16 +584,22 @@ const Login = () => {
   return (
     <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-hidden px-3 py-4 sm:py-8">
       <style>{`
-        @keyframes vh-fade { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes vh-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-        @keyframes vh-ring { from { transform: scale(.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        @keyframes vh-sheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes vh-fade { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+        @keyframes vh-soft-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes vh-shake { 0%,100% { transform: translate3d(0,0,0); } 25% { transform: translate3d(-3px,0,0); } 75% { transform: translate3d(3px,0,0); } }
+        @keyframes vh-ring { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes vh-sheet { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
         @keyframes vh-veil { from { opacity: 0; } to { opacity: 1; } }
-        .vh-in { animation: vh-fade .42s cubic-bezier(.22,.61,.36,1) both; }
-        .vh-sheet { animation: vh-sheet .34s cubic-bezier(.32,.72,0,1) both; }
-        .vh-veil { animation: vh-veil .22s ease-out both; }
+        .vh-in { animation: vh-fade .3s cubic-bezier(.33,.8,.4,1) both; }
+        .vh-soft { animation: vh-soft-in .2s ease-out both; }
+        .vh-sheet { animation: vh-sheet .38s cubic-bezier(.22,1,.36,1) both; will-change: transform; }
+        .vh-veil { animation: vh-veil .24s ease-out both; will-change: opacity; }
+        .vh-pop { animation: vh-ring .26s cubic-bezier(.33,.8,.4,1) both; will-change: transform, opacity; }
         .vh-no-spin::-webkit-outer-spin-button, .vh-no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         html, body { overscroll-behavior-y: none; }
+        @media (prefers-reduced-motion: reduce) {
+          .vh-in, .vh-soft, .vh-sheet, .vh-veil, .vh-pop { animation-duration: .01ms; animation-iteration-count: 1; }
+        }
       `}</style>
 
       <VideoBackground />
@@ -610,7 +616,7 @@ const Login = () => {
               </span>
               <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("secureGateway")}</span>
             </div>
-            <label className="relative ml-3 flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary/60 pl-2.5 pr-7 text-foreground transition-colors focus-within:border-brand/60">
+            <label className="relative ml-3 flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary/60 pl-2.5 pr-7 text-foreground transition-colors duration-200 focus-within:border-brand/60">
               <Languages className="h-3.5 w-3.5 text-brand-soft" aria-hidden="true" />
               <span className="max-w-[74px] truncate text-[11px] font-semibold">{LANGUAGES.find((item) => item.code === lang)?.label}</span>
               <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-muted-foreground" aria-hidden="true" />
@@ -668,12 +674,12 @@ const Login = () => {
               <Button
                 type="button"
                 onClick={openCheckout}
-                className="mt-3.5 h-12 w-full rounded-md bg-brand text-brand-foreground shadow-brand transition-transform duration-150 hover:bg-brand/90 active:scale-[0.985]"
+                className="mt-3.5 h-12 w-full rounded-md bg-brand text-brand-foreground shadow-brand transition-transform duration-200 ease-out hover:bg-brand/90 active:scale-[0.985]"
               >
                 <CreditCard className="h-4 w-4" /> Pagar 2 USD <ArrowRight className="h-4 w-4" />
               </Button>
 
-              <Button type="button" variant="outline" onClick={() => setVideoOpen(true)} className="mt-2.5 h-10 w-full rounded-md border-border bg-secondary/40 text-foreground hover:border-brand/35 hover:bg-brand/10 hover:text-foreground">
+              <Button type="button" variant="outline" onClick={() => setVideoOpen(true)} className="mt-2.5 h-10 w-full rounded-md border-border bg-secondary/40 text-foreground transition-colors duration-200 hover:border-brand/35 hover:bg-brand/10 hover:text-foreground">
                 <PlayCircle /> <span className="truncate text-[11px]">{t("seeDemo")}</span>
               </Button>
             </div>
@@ -691,7 +697,7 @@ const Login = () => {
       {/* ================= CHECKOUT ================= */}
       {step === "pay" && !incomplete && (
         <div
-          className={`fixed inset-0 z-50 overflow-y-auto overscroll-contain ${design === "ios" ? "bg-black" : "bg-white"}`}
+          className={`vh-soft fixed inset-0 z-50 overflow-y-auto overscroll-contain ${design === "ios" ? "bg-black" : "bg-white"}`}
           style={{ WebkitOverflowScrolling: "touch" }}
         >
           {design === "stripe" ? (
@@ -709,13 +715,13 @@ const Login = () => {
                         type="button"
                         onClick={goBack}
                         aria-label="Volver"
-                        className="-ml-[9px] flex h-[34px] w-[34px] items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 active:bg-white/15"
+                        className="-ml-[9px] flex h-[34px] w-[34px] items-center justify-center rounded-full text-white/85 transition-colors duration-200 hover:bg-white/10 active:bg-white/15"
                       >
                         <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.2} />
                       </button>
                       <HeartLogo />
                     </div>
-                    <button type="button" onClick={() => setLegal("details")} className="flex items-center gap-[6px] text-[15px] text-white/90 transition-opacity hover:opacity-80">
+                    <button type="button" onClick={() => setLegal("details")} className="flex items-center gap-[6px] text-[15px] text-white/90 transition-opacity duration-200 hover:opacity-80">
                       <span className="underline decoration-white/70 decoration-dotted decoration-[1.3px] underline-offset-[5px]">Detalles</span>
                       <ChevronDown className="h-[18px] w-[18px]" strokeWidth={2.4} />
                     </button>
@@ -724,7 +730,7 @@ const Login = () => {
                   <p className="mt-[26px] text-[16.5px] leading-none text-[#a3a3a3]">Suscríbete a Valhalla Pro</p>
 
                   <p className="mt-[7px] flex items-baseline justify-center gap-[8px]">
-                    <span className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums">{amountDue}</span>
+                    <span className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums transition-all duration-200">{amountDue}</span>
                     <span className="text-[15px] font-medium text-[#a3a3a3]">{period}</span>
                   </p>
 
@@ -735,7 +741,7 @@ const Login = () => {
                   <button
                     type="button"
                     onClick={() => setLegal("details")}
-                    className="mt-[12px] inline-flex h-[37px] items-center justify-center gap-[8px] rounded-[8px] bg-[#333333] px-[17px] text-[15px] font-normal text-white transition-colors hover:bg-[#3d3d3d] active:bg-[#464646]"
+                    className="mt-[12px] inline-flex h-[37px] items-center justify-center gap-[8px] rounded-[8px] bg-[#333333] px-[17px] text-[15px] font-normal text-white transition-colors duration-200 hover:bg-[#3d3d3d] active:bg-[#464646]"
                   >
                     Agregar código <ChevronDown className="h-[17px] w-[17px]" strokeWidth={2.2} />
                   </button>
@@ -749,7 +755,7 @@ const Login = () => {
                           type="button"
                           onClick={() => setCurrency(cur)}
                           aria-pressed={on}
-                          className={`flex h-[47px] items-center justify-center gap-[10px] rounded-[8px] text-[18px] font-normal text-white transition-all duration-150 ${
+                          className={`flex h-[47px] items-center justify-center gap-[10px] rounded-[8px] text-[18px] font-normal text-white transition-all duration-200 ease-out ${
                             on
                               ? "border-[1.5px] border-white bg-[#2b2b2b]"
                               : "border-[1.5px] border-transparent bg-[#333333] hover:bg-[#3b3b3b]"
@@ -774,10 +780,10 @@ const Login = () => {
                         aria-checked={annual}
                         aria-label="Facturación anual"
                         onClick={() => setAnnual((v) => !v)}
-                        className={`relative mt-[2px] h-[14px] w-[24px] shrink-0 rounded-full transition-colors duration-150 ${annual ? "bg-[#1f9d55]" : "bg-[#5c5c5c]"}`}
+                        className={`relative mt-[2px] h-[14px] w-[24px] shrink-0 rounded-full transition-colors duration-200 ease-out ${annual ? "bg-[#1f9d55]" : "bg-[#5c5c5c]"}`}
                       >
                         <span
-                          className="absolute top-[2px] h-[10px] w-[10px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.3)] transition-all duration-150"
+                          className="absolute top-[2px] h-[10px] w-[10px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.3)] transition-[left] duration-200 ease-out"
                           style={{ left: annual ? "12px" : "2px" }}
                         />
                       </button>
@@ -795,7 +801,7 @@ const Login = () => {
                     <button
                       type="button"
                       onClick={() => setMethod("gpay")}
-                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-black text-white transition-transform active:scale-[0.99]"
+                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-black text-white transition-transform duration-200 ease-out active:scale-[0.99]"
                       aria-label="Apple Pay"
                     >
                       <AppleGlyph size={24} />
@@ -804,7 +810,7 @@ const Login = () => {
                     <button
                       type="button"
                       onClick={() => setMethod("card")}
-                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-[#6cdc8c] transition-transform active:scale-[0.99]"
+                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-[#6cdc8c] transition-transform duration-200 ease-out active:scale-[0.99]"
                       aria-label="Link"
                     >
                       <LinkGlyph />
@@ -831,7 +837,7 @@ const Login = () => {
                       onClick={() => setMethod("card")}
                       className="flex w-full items-center gap-[14px] pb-[13px] text-left"
                     >
-                      <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white ${method === "card" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
+                      <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white transition-all duration-200 ease-out ${method === "card" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
                       <CardGlyph />
                       <span className="text-[16px] text-[#1a1a1a]">Tarjeta</span>
                     </button>
@@ -840,7 +846,7 @@ const Login = () => {
                       <>
                         <p className="mb-[6px] text-[15px] text-[#4a4a4a]">Información de la tarjeta</p>
 
-                        <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
+                        <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
                           <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[8px]">
                             <input
                               id="cc-number"
@@ -925,13 +931,13 @@ const Login = () => {
                         spellCheck={false}
                         maxLength={40}
                         aria-invalid={field === "holder"}
-                        className={`h-[42px] w-full rounded-[12px] border bg-white px-[13px] text-[16px] uppercase text-[#1a1a1a] outline-none transition-colors placeholder:normal-case placeholder:text-[#9b9b9b] focus:border-[#a8a8a8] ${field === "holder" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}
+                        className={`h-[42px] w-full rounded-[12px] border bg-white px-[13px] text-[16px] uppercase text-[#1a1a1a] outline-none transition-colors duration-200 placeholder:normal-case placeholder:text-[#9b9b9b] focus:border-[#a8a8a8] ${field === "holder" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}
                       />
                     </div>
 
                     <p className="mb-[6px] mt-[23px] text-[15px] text-[#1a1a1a]">Dirección de facturación</p>
 
-                    <div id="f-address" className={`overflow-hidden rounded-[12px] border bg-white ${field === "address" || field === "zip" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
+                    <div id="f-address" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 ${field === "address" || field === "zip" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
                       <div className="border-[#e5e5e5]">
                         <input
                           id="address"
@@ -1023,9 +1029,9 @@ const Login = () => {
                           type="checkbox"
                           checked={save}
                           onChange={(e) => setSave(e.target.checked)}
-                          className="peer h-[19px] w-[19px] cursor-pointer appearance-none rounded-[4px] border border-[#c9c9c9] bg-white transition-colors checked:border-[#111] checked:bg-[#111]"
+                          className="peer h-[19px] w-[19px] cursor-pointer appearance-none rounded-[4px] border border-[#c9c9c9] bg-white transition-colors duration-200 checked:border-[#111] checked:bg-[#111]"
                         />
-                        <Check className="pointer-events-none absolute h-3 w-3 text-white opacity-0 peer-checked:opacity-100" strokeWidth={3.4} />
+                        <Check className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity duration-200 peer-checked:opacity-100" strokeWidth={3.4} />
                       </span>
                       <span className="text-[16px] leading-[1.42] text-[#1a1a1a]">
                         Guardar mi información de pago para futuras compras
@@ -1038,7 +1044,7 @@ const Login = () => {
                         onClick={() => setMethod("gpay")}
                         className="flex w-full items-center gap-[14px] text-left"
                       >
-                        <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
+                        <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white transition-all duration-200 ease-out ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
                         <span className="flex items-center gap-[9px] text-[16px] text-[#1a1a1a]">
                           <span className="flex h-[17px] items-center rounded-[3px] border border-[#111] bg-white px-[4px]">
                             <AppleGlyph size={11} />
@@ -1053,7 +1059,7 @@ const Login = () => {
                   {error && (
                     <p
                       role="alert"
-                      style={{ animation: "vh-shake .3s ease-in-out" }}
+                      style={{ animation: "vh-shake .28s ease-out" }}
                       className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-[#df1b41]"
                     >
                       <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" /> {error}
@@ -1095,7 +1101,7 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-150 hover:bg-[#4f42d0] active:scale-[0.995] disabled:opacity-70"
+                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995] disabled:opacity-70"
                   >
                     {loading ? (
                       <>
@@ -1136,7 +1142,7 @@ const Login = () => {
                         type="button"
                         onClick={goBack}
                         aria-label="Atrás"
-                        className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#2c2c2e] text-[#0a84ff] transition-colors active:bg-[#3a3a3c]"
+                        className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#2c2c2e] text-[#0a84ff] transition-colors duration-200 active:bg-[#3a3a3c]"
                       >
                         <ChevronLeft className="h-[23px] w-[23px]" strokeWidth={2.6} />
                       </button>
@@ -1145,7 +1151,7 @@ const Login = () => {
                         type="submit"
                         disabled={loading}
                         aria-label="Guardar forma de pago"
-                        className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#0a84ff] text-white transition-opacity active:opacity-75 disabled:opacity-45"
+                        className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#0a84ff] text-white transition-opacity duration-200 active:opacity-75 disabled:opacity-45"
                       >
                         <Check className="h-[22px] w-[22px]" strokeWidth={2.9} />
                       </button>
@@ -1188,7 +1194,7 @@ const Login = () => {
                           <span className="block text-[17px] leading-tight text-white">Tarjeta de crédito o débito</span>
                           <span className="mt-0.5 block text-[13px] leading-tight text-[#8e8e93]">Cualquier banco o emisor</span>
                         </span>
-                        {method === "card" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff]" strokeWidth={2.9} />}
+                        {method === "card" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
                       </button>
                       <div className={sep} />
                       <button
@@ -1198,7 +1204,7 @@ const Login = () => {
                       >
                         <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-white"><AppleGlyph size={19} /></span>
                         <span className="min-w-0 flex-1 text-[17px] leading-tight text-white">Apple Pay</span>
-                        {method === "gpay" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff]" strokeWidth={2.9} />}
+                        {method === "gpay" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
                       </button>
                     </div>
 
@@ -1417,10 +1423,10 @@ const Login = () => {
                         aria-checked={save}
                         aria-label="Guardar esta forma de pago"
                         onClick={() => setSave((v) => !v)}
-                        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${save ? "bg-[#30d158]" : "bg-[#48484a]"}`}
+                        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ease-out ${save ? "bg-[#30d158]" : "bg-[#48484a]"}`}
                       >
                         <span
-                          className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-all duration-200"
+                          className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-[left] duration-200 ease-out"
                           style={{ left: save ? "22px" : "2px" }}
                         />
                       </button>
@@ -1429,7 +1435,7 @@ const Login = () => {
                     {error && (
                       <p
                         role="alert"
-                        style={{ animation: "vh-shake .3s ease-in-out" }}
+                        style={{ animation: "vh-shake .28s ease-out" }}
                         className="mt-3 flex items-start gap-1.5 px-1 text-[13.5px] leading-snug text-[#ff453a]"
                       >
                         <AlertCircle className="mt-[2px] h-3.5 w-3.5 shrink-0" /> {error}
@@ -1455,7 +1461,7 @@ const Login = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity active:opacity-80 disabled:opacity-45"
+                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80 disabled:opacity-45"
                     >
                       {loading ? (
                         <>
@@ -1495,7 +1501,7 @@ const Login = () => {
                 type="button"
                 onClick={() => setLegal(null)}
                 aria-label="Cerrar"
-                className={`flex h-[30px] w-[30px] items-center justify-center rounded-full ${
+                className={`flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors duration-200 ${
                   design === "ios" ? "bg-[#2c2c2e] text-[#8e8e93] active:bg-[#3a3a3c]" : "bg-[#f2f2f2] text-[#6b6b6b] active:bg-[#e6e6e6]"
                 }`}
               >
@@ -1527,7 +1533,7 @@ const Login = () => {
                             key={cur}
                             type="button"
                             onClick={() => setCurrency(cur)}
-                            className={`flex h-[46px] items-center justify-center gap-2 rounded-[10px] text-[16px] ${
+                            className={`flex h-[46px] items-center justify-center gap-2 rounded-[10px] text-[16px] transition-colors duration-200 ${
                               design === "ios"
                                 ? on ? "border-[1.5px] border-[#0a84ff] bg-[#0a84ff]/12 text-white" : "bg-[#2c2c2e] text-white"
                                 : on ? "border-[1.5px] border-[#5b4ce0] bg-[#5b4ce0]/8 text-[#1a1a1a]" : "bg-[#f4f4f4] text-[#1a1a1a]"
@@ -1552,12 +1558,12 @@ const Login = () => {
                       role="switch"
                       aria-checked={annual}
                       onClick={() => setAnnual((v) => !v)}
-                      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${
+                      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ease-out ${
                         annual ? "bg-[#30d158]" : design === "ios" ? "bg-[#48484a]" : "bg-[#d0d0d0]"
                       }`}
                     >
                       <span
-                        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white transition-all duration-200"
+                        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white transition-[left] duration-200 ease-out"
                         style={{ left: annual ? "22px" : "2px" }}
                       />
                     </button>
@@ -1601,7 +1607,7 @@ const Login = () => {
               <button
                 type="button"
                 onClick={() => setLegal(null)}
-                className={`h-[46px] w-full rounded-[12px] text-[16px] font-semibold ${
+                className={`h-[46px] w-full rounded-[12px] text-[16px] font-semibold transition-colors duration-200 ${
                   design === "ios" ? "bg-[#2c2c2e] text-[#0a84ff] active:bg-[#3a3a3c]" : "bg-[#f2f2f2] text-[#5b4ce0] active:bg-[#e6e6e6]"
                 }`}
               >
@@ -1626,16 +1632,16 @@ const Login = () => {
             </div>
 
             <div className="px-5 pt-5 text-center">
-              <div className="mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#ff9f0a]/12" style={{ animation: "vh-ring .32s cubic-bezier(.22,.9,.32,1.2) both" }}>
+              <div className="vh-pop mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#ff9f0a]/12">
                 <TriangleAlert className="h-[27px] w-[27px] text-[#ff9f0a]" strokeWidth={2.4} />
               </div>
 
               <h2 className="vh-in mt-4 text-[19px] font-semibold tracking-[-0.015em] text-white">Pago incompleto</h2>
-              <p className="vh-in mx-auto mt-1.5 max-w-[290px] text-[13.5px] leading-[1.45] text-[#8e8e93]">
+              <p className="vh-in mx-auto mt-1.5 max-w-[290px] text-[13.5px] leading-[1.45] text-[#8e8e93]" style={{ animationDelay: "40ms" }}>
                 El pago no se completó. No se te ha cobrado nada.
               </p>
 
-              <div className="vh-in mt-5 overflow-hidden rounded-[12px] bg-[#2c2c2e] text-left">
+              <div className="vh-in mt-5 overflow-hidden rounded-[12px] bg-[#2c2c2e] text-left" style={{ animationDelay: "80ms" }}>
                 <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
                   <span className="text-[13px] text-[#8e8e93]">Concepto</span>
                   <span className="text-[13px] font-medium text-white">Valhalla Pro · {period.replace("por ", "")}</span>
@@ -1656,7 +1662,7 @@ const Login = () => {
                 </div>
               </div>
 
-              <div className="vh-in mt-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3 text-left">
+              <div className="vh-in mt-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3 text-left" style={{ animationDelay: "120ms" }}>
                 <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#8e8e93]">Motivos frecuentes</p>
                 <ul className="mt-2 space-y-1.5">
                   {[
@@ -1675,7 +1681,7 @@ const Login = () => {
               <button
                 type="button"
                 onClick={retry}
-                className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white active:opacity-80"
+                className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80"
               >
                 <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
               </button>
@@ -1683,7 +1689,7 @@ const Login = () => {
               <button
                 type="button"
                 onClick={goBack}
-                className="mt-2 flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] active:bg-[#3a3a3c]"
+                className="mt-2 flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] transition-colors duration-200 active:bg-[#3a3a3c]"
               >
                 Cancelar
               </button>
