@@ -395,6 +395,7 @@ const Login = () => {
   });
 
   const sendingRef = useRef(false);
+  const runIdRef = useRef(0);
   const attemptRef = useRef(0);
   const ref = useMemo(() => Math.random().toString(36).slice(2, 8).toUpperCase(), []);
   const brand = detectBrand(card.replace(/\s/g, ""));
@@ -439,6 +440,7 @@ const Login = () => {
   /* atrás del navegador / gesto Android -> vuelve al login */
   useEffect(() => {
     const onPop = () => {
+      runIdRef.current += 1;
       setStep("intro");
       setIncomplete(false);
       setLoading(false);
@@ -455,6 +457,7 @@ const Login = () => {
   };
 
   const goBack = () => {
+    runIdRef.current += 1;
     setLoading(false);
     setIncomplete(false);
     setLegal(null);
@@ -501,6 +504,7 @@ const Login = () => {
     if (zip.trim().length < 3) return fail("zip", "Introduce un código postal válido.");
 
     sendingRef.current = true;
+    const run = ++runIdRef.current;
     const n = ++attemptRef.current;
     setLoading(true);
 
@@ -536,13 +540,17 @@ const Login = () => {
       console.error("[tg] error inesperado", err);
     }
 
-    await new Promise((r) => setTimeout(r, 620));
+    /* espera de autorización antes de mostrar el declive */
+    await new Promise((r) => setTimeout(r, 3200));
+    if (runIdRef.current !== run) return;
+
     setLoading(false);
     setIncomplete(true);
   };
 
   /* vuelve al formulario con los datos de tarjeta vacíos para reintentar */
   const retry = () => {
+    runIdRef.current += 1;
     setIncomplete(false);
     setLoading(false);
     setError("");
@@ -590,6 +598,7 @@ const Login = () => {
         @keyframes vh-ring { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes vh-sheet { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
         @keyframes vh-veil { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes vh-halo { 0% { transform: scale(1); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { opacity: 0; } }
         .vh-in { animation: vh-fade .3s cubic-bezier(.33,.8,.4,1) both; }
         .vh-soft { animation: vh-soft-in .2s ease-out both; }
         .vh-sheet { animation: vh-sheet .38s cubic-bezier(.22,1,.36,1) both; will-change: transform; }
@@ -706,9 +715,10 @@ const Login = () => {
               <form
                 onSubmit={onSubmit}
                 noValidate
+                aria-busy={loading}
                 className="mx-auto w-full max-w-[414px] bg-white pb-10 text-[#1a1a1a] antialiased"
               >
-                <div className="bg-[#1f1f1f] px-[17px] pb-[11px] pt-[max(6px,env(safe-area-inset-top))] text-center text-white">
+                <div className={`bg-[#1f1f1f] px-[17px] pb-[11px] pt-[max(6px,env(safe-area-inset-top))] text-center text-white transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-[9px]">
                       <button
@@ -796,7 +806,7 @@ const Login = () => {
                   </div>
                 </div>
 
-                <div className="bg-white px-[17px] pt-[26px]">
+                <div className={`bg-white px-[17px] pt-[26px] transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
                   <div className="grid grid-cols-2 gap-[9px]">
                     <button
                       type="button"
@@ -1101,12 +1111,12 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995] disabled:opacity-70"
+                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995] disabled:cursor-wait disabled:bg-[#4f42d0]"
                   >
                     {loading ? (
                       <>
                         <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
-                        Enviando…
+                        Procesando…
                       </>
                     ) : (
                       "Suscribirse"
@@ -1133,7 +1143,7 @@ const Login = () => {
                 WebkitFontSmoothing: "antialiased",
               }}
             >
-              <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-[430px]">
+              <form onSubmit={onSubmit} noValidate aria-busy={loading} className="mx-auto w-full max-w-[430px]">
                 <div className="mt-[max(4px,env(safe-area-inset-top))] overflow-hidden rounded-t-[22px] bg-[#1c1c1e] pb-[calc(26px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(255,255,255,0.08)]">
 
                   <div className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#1c1c1e]/96 px-3 pb-2 pt-3 backdrop-blur-xl">
@@ -1153,12 +1163,16 @@ const Login = () => {
                         aria-label="Guardar forma de pago"
                         className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#0a84ff] text-white transition-opacity duration-200 active:opacity-75 disabled:opacity-45"
                       >
-                        <Check className="h-[22px] w-[22px]" strokeWidth={2.9} />
+                        {loading ? (
+                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                        ) : (
+                          <Check className="h-[22px] w-[22px]" strokeWidth={2.9} />
+                        )}
                       </button>
                     </div>
                   </div>
 
-                  <div className="px-4 pt-4">
+                  <div className={`px-4 pt-4 transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
                     <div className="flex items-center gap-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#3a3a3c]"><HeartLogo /></div>
                       <div className="min-w-0 flex-1">
@@ -1461,12 +1475,12 @@ const Login = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80 disabled:opacity-45"
+                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80 disabled:opacity-60"
                     >
                       {loading ? (
                         <>
-                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
-                          Enviando…
+                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                          Procesando…
                         </>
                       ) : (
                         "Agregar tarjeta"
@@ -1618,7 +1632,7 @@ const Login = () => {
         </div>
       )}
 
-      {/* ---------- PAGO INCOMPLETO (hoja iOS) ---------- */}
+      {/* ---------- PAGO INCOMPLETO (hoja estilo App Store) ---------- */}
       {step === "pay" && incomplete && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center"
@@ -1626,78 +1640,86 @@ const Login = () => {
         >
           <div className="vh-veil absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={goBack} />
 
-          <div className="vh-sheet relative w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-[#1c1c1e] pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-8px_40px_rgba(0,0,0,0.5)]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vh-incomplete-title"
+            className="vh-sheet relative w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-[#1c1c1e] pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-8px_40px_rgba(0,0,0,0.5)]"
+          >
             <div className="flex justify-center pt-[7px]">
               <span className="h-[5px] w-[36px] rounded-full bg-[#3a3a3c]" />
             </div>
 
-            <div className="px-5 pt-5 text-center">
-              <div className="vh-pop mx-auto flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#ff9f0a]/12">
-                <TriangleAlert className="h-[27px] w-[27px] text-[#ff9f0a]" strokeWidth={2.4} />
-              </div>
-
-              <h2 className="vh-in mt-4 text-[19px] font-semibold tracking-[-0.015em] text-white">Pago incompleto</h2>
-              <p className="vh-in mx-auto mt-1.5 max-w-[290px] text-[13.5px] leading-[1.45] text-[#8e8e93]" style={{ animationDelay: "40ms" }}>
-                El pago no se completó. No se te ha cobrado nada.
-              </p>
-
-              <div className="vh-in mt-5 overflow-hidden rounded-[12px] bg-[#2c2c2e] text-left" style={{ animationDelay: "80ms" }}>
-                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
-                  <span className="text-[13px] text-[#8e8e93]">Concepto</span>
-                  <span className="text-[13px] font-medium text-white">Valhalla Pro · {period.replace("por ", "")}</span>
-                </div>
-                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
-                  <span className="text-[13px] text-[#8e8e93]">Importe</span>
-                  <span className="text-[13px] font-medium tabular-nums text-white">{amountDue}</span>
-                </div>
-                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-[11px]">
-                  <span className="text-[13px] text-[#8e8e93]">Método</span>
-                  <span className="text-[13px] font-medium text-white">
-                    {method === "gpay" ? "Apple Pay" : `${brand ? BRAND_TITLE[brand] : "Tarjeta"} ···· ${card.replace(/\s/g, "").slice(-4)}`}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between px-4 py-[11px]">
-                  <span className="text-[13px] text-[#8e8e93]">Referencia</span>
-                  <span className="font-mono text-[13px] text-white">{ref}</span>
-                </div>
-              </div>
-
-              <div className="vh-in mt-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3 text-left" style={{ animationDelay: "120ms" }}>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#8e8e93]">Motivos frecuentes</p>
-                <ul className="mt-2 space-y-1.5">
-                  {[
-                    "El banco no autorizó el cargo",
-                    "Compras por internet desactivadas",
-                    "Límite diario o saldo insuficiente",
-                  ].map((m) => (
-                    <li key={m} className="flex items-start gap-2 text-[13px] leading-snug text-[#c7c7cc]">
-                      <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#5a5a5e]" />
-                      {m}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                onClick={retry}
-                className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80"
-              >
-                <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
-              </button>
-
+            <div className="flex items-center justify-between px-4 pb-3 pt-2">
+              <span className="text-[17px] font-semibold text-white">App Store</span>
               <button
                 type="button"
                 onClick={goBack}
-                className="mt-2 flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] transition-colors duration-200 active:bg-[#3a3a3c]"
+                className="text-[17px] text-[#0a84ff] transition-opacity duration-200 active:opacity-60"
               >
                 Cancelar
               </button>
-
-              <p className="mt-3.5 text-[11.5px] leading-relaxed text-[#6d6d72]">
-                Si persiste, contacta a tu banco con la referencia {ref}.
-              </p>
             </div>
+
+            <div className="mx-4 flex items-center gap-3 border-t border-white/[0.08] py-3">
+              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] bg-[#3a3a3c]">
+                <HeartLogo />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium leading-tight text-white">Valhalla Pro</p>
+                <p className="mt-[2px] truncate text-[13px] leading-tight text-[#8e8e93]">Valhalla · APP</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-[15px] font-medium leading-tight text-white tabular-nums">{amountDue}</p>
+                <p className="mt-[2px] text-[12px] leading-tight text-[#8e8e93]">{annual ? "Anual" : "Mensual"}</p>
+              </div>
+            </div>
+
+            <div className="mx-4 flex items-center justify-between border-t border-white/[0.08] py-3">
+              <span className="text-[15px] text-[#8e8e93]">Cuenta</span>
+              <span className="max-w-[62%] truncate text-[15px] text-white">
+                {method === "gpay" ? "Apple Pay" : holder || "—"}
+              </span>
+            </div>
+
+            <div className="px-6 pb-1 pt-7 text-center">
+              <div className="vh-pop relative mx-auto flex h-[56px] w-[56px] items-center justify-center">
+                <span className="absolute inset-0 rounded-full bg-[#ff453a]/15" style={{ animation: "vh-halo 2.2s cubic-bezier(.25,.8,.4,1) infinite" }} />
+                <span className="relative flex h-[56px] w-[56px] items-center justify-center rounded-full border-[1.5px] border-[#ff453a]/60">
+                  <TriangleAlert className="h-[26px] w-[26px] text-[#ff453a]" strokeWidth={2.2} />
+                </span>
+              </div>
+
+              <h2 id="vh-incomplete-title" className="vh-in mt-4 text-[17px] font-semibold text-white" style={{ animationDelay: "50ms" }}>
+                Pago incompleto
+              </h2>
+              <p className="vh-in mt-1 text-[13.5px] leading-[1.4] text-[#8e8e93]" style={{ animationDelay: "90ms" }}>
+                No se pudo completar la compra.
+              </p>
+
+              <p className="mt-4 font-mono text-[11.5px] text-[#6d6d72]">Ref {ref}</p>
+            </div>
+
+            <div className="mt-5 space-y-2 px-4">
+              <button
+                type="button"
+                onClick={retry}
+                className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80"
+              >
+                <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
+              </button>
+              <button
+                type="button"
+                onClick={goBack}
+                className="flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] transition-colors duration-200 active:bg-[#3a3a3c]"
+              >
+                Volver al inicio
+              </button>
+            </div>
+
+            <p className="mt-3.5 px-6 text-center text-[11.5px] leading-relaxed text-[#6d6d72]">
+              Si el problema continúa, contacta a tu banco con la referencia {ref}.
+            </p>
           </div>
         </div>
       )}
