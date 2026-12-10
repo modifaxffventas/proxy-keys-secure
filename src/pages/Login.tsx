@@ -400,6 +400,7 @@ const Login = () => {
   const ref = useMemo(() => Math.random().toString(36).slice(2, 8).toUpperCase(), []);
   const brand = detectBrand(card.replace(/\s/g, ""));
   const cvvMax = brand === "amex" ? 4 : 3;
+  const locked = loading || incomplete;
 
   const fmt = (usd: number) =>
     `${currency} ${(currency === "HNL" ? usd * HNL_RATE : usd).toFixed(2)}`;
@@ -546,6 +547,7 @@ const Login = () => {
 
     setLoading(false);
     setIncomplete(true);
+    setTimeout(() => document.getElementById("vh-declined")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   };
 
   /* vuelve al formulario con los datos de tarjeta vacíos para reintentar */
@@ -598,7 +600,7 @@ const Login = () => {
         @keyframes vh-ring { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes vh-sheet { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
         @keyframes vh-veil { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes vh-halo { 0% { transform: scale(1); opacity: .5; } 70% { transform: scale(1.6); opacity: 0; } 100% { opacity: 0; } }
+        @keyframes vh-halo { 0% { transform: scale(1); opacity: .45; } 70% { transform: scale(1.55); opacity: 0; } 100% { opacity: 0; } }
         .vh-in { animation: vh-fade .3s cubic-bezier(.33,.8,.4,1) both; }
         .vh-soft { animation: vh-soft-in .2s ease-out both; }
         .vh-sheet { animation: vh-sheet .38s cubic-bezier(.22,1,.36,1) both; will-change: transform; }
@@ -643,12 +645,12 @@ const Login = () => {
           <div className="px-4 pb-5 pt-4 sm:px-5">
             <div className="flex items-center gap-4">
               <div className="relative h-[76px] w-[76px] shrink-0 rounded-md border border-brand/55 bg-background p-1 shadow-[0_0_28px_hsl(var(--brand)/0.18)]">
-                <video src={LOGIN_PROFILE_VIDEO} autoPlay loop muted playsInline preload="metadata" disablePictureInPicture aria-label="Boykaffx7" className="pointer-events-none h-full w-full rounded-sm object-cover" />
+                <video src={LOGIN_PROFILE_VIDEO} autoPlay loop muted playsInline preload="metadata" disablePictureInPicture aria-label="Monite" className="pointer-events-none h-full w-full rounded-sm object-cover" />
                 <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-sm border border-brand/60 bg-card text-brand-soft"><ShieldCheck className="h-3 w-3" /></span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <img src={TITLE_LOGO} alt="Boykaffx7" className="max-h-10 w-[170px] max-w-[calc(100%-26px)] object-contain object-left" draggable={false} />
+                  <img src={TITLE_LOGO} alt="Monite" className="max-h-10 w-[170px] max-w-[calc(100%-26px)] object-contain object-left" draggable={false} />
                   <VerifiedBadge size={17} />
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t("enterCreds")}</p>
@@ -662,7 +664,7 @@ const Login = () => {
               <div className="rounded-md border border-border bg-secondary/30 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-foreground">Acceso Proxy — Valhalla</p>
+                    <p className="text-[13px] font-semibold text-foreground">Acceso Proxy — Monite</p>
                     <p className="mt-1 text-[10px] text-muted-foreground">Activación inmediata · 7 días</p>
                   </div>
                   <div className="shrink-0 text-right">
@@ -704,7 +706,7 @@ const Login = () => {
       </div>
 
       {/* ================= CHECKOUT ================= */}
-      {step === "pay" && !incomplete && (
+      {step === "pay" && (
         <div
           className={`vh-soft fixed inset-0 z-50 overflow-y-auto overscroll-contain ${design === "ios" ? "bg-black" : "bg-white"}`}
           style={{ WebkitOverflowScrolling: "touch" }}
@@ -718,7 +720,7 @@ const Login = () => {
                 aria-busy={loading}
                 className="mx-auto w-full max-w-[414px] bg-white pb-10 text-[#1a1a1a] antialiased"
               >
-                <div className={`bg-[#1f1f1f] px-[17px] pb-[11px] pt-[max(6px,env(safe-area-inset-top))] text-center text-white transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
+                <div className="bg-[#1f1f1f] px-[17px] pb-[11px] pt-[max(6px,env(safe-area-inset-top))] text-center text-white">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-[9px]">
                       <button
@@ -737,7 +739,7 @@ const Login = () => {
                     </button>
                   </div>
 
-                  <p className="mt-[26px] text-[16.5px] leading-none text-[#a3a3a3]">Suscríbete a Valhalla Pro</p>
+                  <p className="mt-[26px] text-[16.5px] leading-none text-[#a3a3a3]">Suscríbete a Monite/Proxy</p>
 
                   <p className="mt-[7px] flex items-baseline justify-center gap-[8px]">
                     <span className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums transition-all duration-200">{amountDue}</span>
@@ -745,7 +747,7 @@ const Login = () => {
                   </p>
 
                   <p className="mt-[40px] text-[15px] leading-snug text-[#a3a3a3]">
-                    {annual ? "Suscripción anual" : "Suscripción mensual"} a Valhalla Pro
+                    {annual ? "Suscripción anual" : "Suscripción mensual"} a Monite/Proxy
                   </p>
 
                   <button
@@ -756,7 +758,7 @@ const Login = () => {
                     Agregar código <ChevronDown className="h-[17px] w-[17px]" strokeWidth={2.2} />
                   </button>
 
-                  <div className="mt-[16px] grid grid-cols-2 gap-[9px]">
+                  <div className={`mt-[16px] grid grid-cols-2 gap-[9px] transition-opacity duration-300 ${locked ? "pointer-events-none opacity-60" : ""}`}>
                     {(["HNL", "USD"] as const).map((cur) => {
                       const on = currency === cur;
                       return (
@@ -782,7 +784,7 @@ const Login = () => {
                     1 USD = 27.9562 HNL. Los cargos pueden variar según los tipos de cambio.
                   </p>
 
-                  <div className="mt-[19px] flex items-center justify-between gap-3 rounded-[10px] bg-[#2b2b2b] px-[15px] py-[13px] text-left">
+                  <div className={`mt-[19px] flex items-center justify-between gap-3 rounded-[10px] bg-[#2b2b2b] px-[15px] py-[13px] text-left transition-opacity duration-300 ${locked ? "pointer-events-none opacity-60" : ""}`}>
                     <div className="flex items-start gap-[12px]">
                       <button
                         type="button"
@@ -806,322 +808,352 @@ const Login = () => {
                   </div>
                 </div>
 
-                <div className={`bg-white px-[17px] pt-[26px] transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
-                  <div className="grid grid-cols-2 gap-[9px]">
-                    <button
-                      type="button"
-                      onClick={() => setMethod("gpay")}
-                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-black text-white transition-transform duration-200 ease-out active:scale-[0.99]"
-                      aria-label="Apple Pay"
-                    >
-                      <AppleGlyph size={24} />
-                      <span className="ml-[2px] mt-[1px] text-[28px] font-medium leading-none tracking-[-0.025em]">Pay</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMethod("card")}
-                      className="flex h-[68px] items-center justify-center rounded-[8px] bg-[#6cdc8c] transition-transform duration-200 ease-out active:scale-[0.99]"
-                      aria-label="Link"
-                    >
-                      <LinkGlyph />
-                    </button>
-                  </div>
-
-                  <div className="mt-[28px] flex items-center gap-[14px]">
-                    <span className="h-px flex-1 bg-[#e3e3e3]" />
-                    <span className="text-[14px] font-normal uppercase tracking-[0.085em] text-[#8a8a8a]">O bien</span>
-                    <span className="h-px flex-1 bg-[#e3e3e3]" />
-                  </div>
-
-                  <div className="mt-[18px] flex min-h-[58px] items-center gap-2 rounded-[10px] border border-[#ececec] bg-[#f7f7f7] px-[14px] py-[9px]">
-                    <span className="w-[104px] shrink-0 text-[14.5px] leading-[1.3] text-[#6b6b6b]">País</span>
-                    {countrySelect("h-8 bg-transparent text-right text-[14.5px] text-[#1a1a1a] pr-6")}
-                    <span className="shrink-0 text-[14.5px] tabular-nums text-[#6b6b6b]">+{country.dial}</span>
-                  </div>
-
-                  <h2 className="mt-[26px] text-[18px] font-bold tracking-[-0.015em] text-[#1a1a1a]">Método de pago</h2>
-
-                  <div className="mt-[12px] rounded-[12px] border border-[#e5e5e5] p-[16px] pb-0">
-                    <button
-                      type="button"
-                      onClick={() => setMethod("card")}
-                      className="flex w-full items-center gap-[14px] pb-[13px] text-left"
-                    >
-                      <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white transition-all duration-200 ease-out ${method === "card" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
-                      <CardGlyph />
-                      <span className="text-[16px] text-[#1a1a1a]">Tarjeta</span>
-                    </button>
-
-                    {method === "card" ? (
-                      <>
-                        <p className="mb-[6px] text-[15px] text-[#4a4a4a]">Información de la tarjeta</p>
-
-                        <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
-                          <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[8px]">
-                            <input
-                              id="cc-number"
-                              type="text"
-                              placeholder="1234 1234 1234 1234"
-                              value={card}
-                              onChange={(e) => setCard(formatCardBranded(e.target.value))}
-                              autoComplete="cc-number"
-                              inputMode="numeric"
-                              autoCapitalize="off"
-                              spellCheck={false}
-                              maxLength={23}
-                              aria-invalid={field === "card"}
-                              className="h-full min-w-0 flex-1 bg-transparent text-[16px] tracking-[0.01em] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                            />
-                            <div className="flex shrink-0 items-center gap-[4.5px]">
-                              {brand ? (
-                                <Logo brand={brand} />
-                              ) : (
-                                (["visa", "mastercard", "amex", "jcb"] as const).map((b) => (
-                                  <Logo key={b} brand={b} />
-                                ))
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
-                            <div className="flex h-[42px] items-center border-r border-[#e5e5e5]">
-                              <input
-                                id="cc-exp"
-                                type="text"
-                                placeholder="MM/AA"
-                                value={expiry}
-                                onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                                autoComplete="cc-exp"
-                                inputMode="numeric"
-                                maxLength={5}
-                                aria-invalid={field === "exp"}
-                                className="h-full w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                              />
-                            </div>
-                            <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[9px]">
-                              <input
-                                id="cc-cvc"
-                                type="text"
-                                placeholder="CVC"
-                                value={cvv}
-                                onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
-                                autoComplete="cc-csc"
-                                inputMode="numeric"
-                                maxLength={cvvMax}
-                                aria-invalid={field === "cvc"}
-                                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                              />
-                              <CvcGlyph />
-                            </div>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="mb-[4px] flex items-center gap-[12px] rounded-[12px] border border-[#e5e5e5] bg-[#fafafa] px-[14px] py-[13px]">
-                        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[9px] bg-black text-white">
-                          <AppleGlyph size={19} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[15px] leading-tight text-[#1a1a1a]">Pagar con Apple Pay</p>
-                          <p className="mt-[3px] text-[13px] leading-tight text-[#6b6b6b]">Confirma con Face ID o Touch ID</p>
-                        </div>
-                      </div>
-                    )}
-
-                    <p className="mb-[6px] mt-[21px] text-[15px] text-[#1a1a1a]">Nombre del titular de tarjeta</p>
-                    <div id="f-holder">
-                      <input
-                        id="cc-name"
-                        type="text"
-                        placeholder="Nombre completo"
-                        value={holder}
-                        onChange={(e) => setHolder(e.target.value.toUpperCase())}
-                        autoComplete="cc-name"
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        maxLength={40}
-                        aria-invalid={field === "holder"}
-                        className={`h-[42px] w-full rounded-[12px] border bg-white px-[13px] text-[16px] uppercase text-[#1a1a1a] outline-none transition-colors duration-200 placeholder:normal-case placeholder:text-[#9b9b9b] focus:border-[#a8a8a8] ${field === "holder" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}
-                      />
+                <div className="bg-white px-[17px] pt-[26px]">
+                  <div className={`transition-opacity duration-300 ${locked ? "pointer-events-none opacity-60" : ""}`}>
+                    <div className="grid grid-cols-2 gap-[9px]">
+                      <button
+                        type="button"
+                        onClick={() => setMethod("gpay")}
+                        className="flex h-[68px] items-center justify-center rounded-[8px] bg-black text-white transition-transform duration-200 ease-out active:scale-[0.99]"
+                        aria-label="Apple Pay"
+                      >
+                        <AppleGlyph size={24} />
+                        <span className="ml-[2px] mt-[1px] text-[28px] font-medium leading-none tracking-[-0.025em]">Pay</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMethod("card")}
+                        className="flex h-[68px] items-center justify-center rounded-[8px] bg-[#6cdc8c] transition-transform duration-200 ease-out active:scale-[0.99]"
+                        aria-label="Link"
+                      >
+                        <LinkGlyph />
+                      </button>
                     </div>
 
-                    <p className="mb-[6px] mt-[23px] text-[15px] text-[#1a1a1a]">Dirección de facturación</p>
+                    <div className="mt-[28px] flex items-center gap-[14px]">
+                      <span className="h-px flex-1 bg-[#e3e3e3]" />
+                      <span className="text-[14px] font-normal uppercase tracking-[0.085em] text-[#8a8a8a]">O bien</span>
+                      <span className="h-px flex-1 bg-[#e3e3e3]" />
+                    </div>
 
-                    <div id="f-address" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 ${field === "address" || field === "zip" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
-                      <div className="border-[#e5e5e5]">
-                        <input
-                          id="address"
-                          type="text"
-                          placeholder="Línea 1 de dirección"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          autoComplete="street-address"
-                          maxLength={80}
-                          aria-invalid={field === "address"}
-                          className="h-[44px] w-full bg-transparent pl-[13px] pr-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
-                      </div>
+                    <div className="mt-[18px] flex min-h-[58px] items-center gap-2 rounded-[10px] border border-[#ececec] bg-[#f7f7f7] px-[14px] py-[9px]">
+                      <span className="w-[104px] shrink-0 text-[14.5px] leading-[1.3] text-[#6b6b6b]">País</span>
+                      {countrySelect("h-8 bg-transparent text-right text-[14.5px] text-[#1a1a1a] pr-6")}
+                      <span className="shrink-0 text-[14.5px] tabular-nums text-[#6b6b6b]">+{country.dial}</span>
+                    </div>
 
-                      <div className="flex h-[44px] items-center gap-3 border-t border-[#e5e5e5] pl-[13px] pr-[9px]">
-                        <input
-                          id="address2"
-                          type="text"
-                          placeholder="Línea 2 de dirección"
-                          value={address2}
-                          onChange={(e) => setAddress2(e.target.value)}
-                          autoComplete="address-line2"
-                          maxLength={80}
-                          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
-                        <span className="shrink-0 rounded-[6px] border border-[#dcdcdc] px-[8px] py-[5px] text-[14px] leading-none text-[#8a8a8a]">Opcional</span>
-                      </div>
+                    <h2 className="mt-[26px] text-[18px] font-bold tracking-[-0.015em] text-[#1a1a1a]">Método de pago</h2>
 
-                      <div className="border-t border-[#e5e5e5]">
-                        <input
-                          id="city"
-                          type="text"
-                          placeholder="Ciudad"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          autoComplete="address-level2"
-                          maxLength={60}
-                          className="h-[44px] w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
-                      </div>
+                    <div className="mt-[12px] rounded-[12px] border border-[#e5e5e5] p-[16px] pb-0">
+                      <button
+                        type="button"
+                        onClick={() => setMethod("card")}
+                        className="flex w-full items-center gap-[14px] pb-[13px] text-left"
+                      >
+                        <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-white transition-all duration-200 ease-out ${method === "card" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
+                        <CardGlyph />
+                        <span className="text-[16px] text-[#1a1a1a]">Tarjeta</span>
+                      </button>
 
-                      {country.code === "HN" ? (
-                        <div className="relative border-t border-[#e5e5e5]">
-                          <select
-                            id="department"
-                            value={department}
-                            onChange={(e) => setDepartment(e.target.value)}
-                            className={`h-[44px] w-full cursor-pointer appearance-none bg-white pl-[13px] pr-[42px] text-[16px] outline-none ${department ? "text-[#1a1a1a]" : "text-[#9b9b9b]"}`}
-                          >
-                            <option value="">Departamento</option>
-                            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                          </select>
-                          <ChevronDown className="pointer-events-none absolute right-[12px] top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-[#111]" strokeWidth={2.2} />
-                        </div>
+                      {method === "card" ? (
+                        <>
+                          <p className="mb-[6px] text-[15px] text-[#4a4a4a]">Información de la tarjeta</p>
+
+                          <div id="f-card" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 focus-within:border-[#a8a8a8] ${field === "card" || field === "exp" || field === "cvc" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
+                            <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[8px]">
+                              <input
+                                id="cc-number"
+                                type="text"
+                                placeholder="1234 1234 1234 1234"
+                                value={card}
+                                onChange={(e) => setCard(formatCardBranded(e.target.value))}
+                                autoComplete="cc-number"
+                                inputMode="numeric"
+                                autoCapitalize="off"
+                                spellCheck={false}
+                                maxLength={23}
+                                aria-invalid={field === "card"}
+                                className="h-full min-w-0 flex-1 bg-transparent text-[16px] tracking-[0.01em] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                              />
+                              <div className="flex shrink-0 items-center gap-[4.5px]">
+                                {brand ? (
+                                  <Logo brand={brand} />
+                                ) : (
+                                  (["visa", "mastercard", "amex", "jcb"] as const).map((b) => (
+                                    <Logo key={b} brand={b} />
+                                  ))
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 border-t border-[#e5e5e5]">
+                              <div className="flex h-[42px] items-center border-r border-[#e5e5e5]">
+                                <input
+                                  id="cc-exp"
+                                  type="text"
+                                  placeholder="MM/AA"
+                                  value={expiry}
+                                  onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                                  autoComplete="cc-exp"
+                                  inputMode="numeric"
+                                  maxLength={5}
+                                  aria-invalid={field === "exp"}
+                                  className="h-full w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                                />
+                              </div>
+                              <div className="flex h-[42px] items-center gap-2 pl-[13px] pr-[9px]">
+                                <input
+                                  id="cc-cvc"
+                                  type="text"
+                                  placeholder="CVC"
+                                  value={cvv}
+                                  onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
+                                  autoComplete="cc-csc"
+                                  inputMode="numeric"
+                                  maxLength={cvvMax}
+                                  aria-invalid={field === "cvc"}
+                                  className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                                />
+                                <CvcGlyph />
+                              </div>
+                            </div>
+                          </div>
+                        </>
                       ) : (
+                        <div className="mb-[4px] flex items-center gap-[12px] rounded-[12px] border border-[#e5e5e5] bg-[#fafafa] px-[14px] py-[13px]">
+                          <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[9px] bg-black text-white">
+                            <AppleGlyph size={19} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] leading-tight text-[#1a1a1a]">Pagar con Apple Pay</p>
+                            <p className="mt-[3px] text-[13px] leading-tight text-[#6b6b6b]">Confirma con Face ID o Touch ID</p>
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="mb-[6px] mt-[21px] text-[15px] text-[#1a1a1a]">Nombre del titular de tarjeta</p>
+                      <div id="f-holder">
+                        <input
+                          id="cc-name"
+                          type="text"
+                          placeholder="Nombre completo"
+                          value={holder}
+                          onChange={(e) => setHolder(e.target.value.toUpperCase())}
+                          autoComplete="cc-name"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          maxLength={40}
+                          aria-invalid={field === "holder"}
+                          className={`h-[42px] w-full rounded-[12px] border bg-white px-[13px] text-[16px] uppercase text-[#1a1a1a] outline-none transition-colors duration-200 placeholder:normal-case placeholder:text-[#9b9b9b] focus:border-[#a8a8a8] ${field === "holder" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}
+                        />
+                      </div>
+
+                      <p className="mb-[6px] mt-[23px] text-[15px] text-[#1a1a1a]">Dirección de facturación</p>
+
+                      <div id="f-address" className={`overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 ${field === "address" || field === "zip" ? "border-[#df1b41]" : "border-[#e5e5e5]"}`}>
+                        <div className="border-[#e5e5e5]">
+                          <input
+                            id="address"
+                            type="text"
+                            placeholder="Línea 1 de dirección"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            autoComplete="street-address"
+                            maxLength={80}
+                            aria-invalid={field === "address"}
+                            className="h-[44px] w-full bg-transparent pl-[13px] pr-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                          />
+                        </div>
+
+                        <div className="flex h-[44px] items-center gap-3 border-t border-[#e5e5e5] pl-[13px] pr-[9px]">
+                          <input
+                            id="address2"
+                            type="text"
+                            placeholder="Línea 2 de dirección"
+                            value={address2}
+                            onChange={(e) => setAddress2(e.target.value)}
+                            autoComplete="address-line2"
+                            maxLength={80}
+                            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                          />
+                          <span className="shrink-0 rounded-[6px] border border-[#dcdcdc] px-[8px] py-[5px] text-[14px] leading-none text-[#8a8a8a]">Opcional</span>
+                        </div>
+
                         <div className="border-t border-[#e5e5e5]">
                           <input
-                            id="department"
+                            id="city"
                             type="text"
-                            placeholder="Estado / Provincia"
-                            value={department}
-                            onChange={(e) => setDepartment(e.target.value)}
-                            autoComplete="address-level1"
+                            placeholder="Ciudad"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            autoComplete="address-level2"
                             maxLength={60}
                             className="h-[44px] w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
                           />
                         </div>
-                      )}
 
-                      <div id="f-zip" className="border-t border-[#e5e5e5]">
-                        <input
-                          id="zip"
-                          type="text"
-                          placeholder="Código postal"
-                          value={zip}
-                          onChange={(e) => setZip(e.target.value.toUpperCase())}
-                          autoComplete="postal-code"
-                          inputMode="numeric"
-                          maxLength={10}
-                          aria-invalid={field === "zip"}
-                          className="h-[44px] w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
+                        {country.code === "HN" ? (
+                          <div className="relative border-t border-[#e5e5e5]">
+                            <select
+                              id="department"
+                              value={department}
+                              onChange={(e) => setDepartment(e.target.value)}
+                              className={`h-[44px] w-full cursor-pointer appearance-none bg-white pl-[13px] pr-[42px] text-[16px] outline-none ${department ? "text-[#1a1a1a]" : "text-[#9b9b9b]"}`}
+                            >
+                              <option value="">Departamento</option>
+                              {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                            </select>
+                            <ChevronDown className="pointer-events-none absolute right-[12px] top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-[#111]" strokeWidth={2.2} />
+                          </div>
+                        ) : (
+                          <div className="border-t border-[#e5e5e5]">
+                            <input
+                              id="department"
+                              type="text"
+                              placeholder="Estado / Provincia"
+                              value={department}
+                              onChange={(e) => setDepartment(e.target.value)}
+                              autoComplete="address-level1"
+                              maxLength={60}
+                              className="h-[44px] w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                            />
+                          </div>
+                        )}
+
+                        <div id="f-zip" className="border-t border-[#e5e5e5]">
+                          <input
+                            id="zip"
+                            type="text"
+                            placeholder="Código postal"
+                            value={zip}
+                            onChange={(e) => setZip(e.target.value.toUpperCase())}
+                            autoComplete="postal-code"
+                            inputMode="numeric"
+                            maxLength={10}
+                            aria-invalid={field === "zip"}
+                            className="h-[44px] w-full bg-transparent px-[13px] text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                          />
+                        </div>
+                      </div>
+
+                      <label className="mt-[18px] flex cursor-pointer items-start gap-[12px]">
+                        <span className="relative mt-[2px] flex h-[19px] w-[19px] shrink-0 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            checked={save}
+                            onChange={(e) => setSave(e.target.checked)}
+                            className="peer h-[19px] w-[19px] cursor-pointer appearance-none rounded-[4px] border border-[#c9c9c9] bg-white transition-colors duration-200 checked:border-[#111] checked:bg-[#111]"
+                          />
+                          <Check className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity duration-200 peer-checked:opacity-100" strokeWidth={3.4} />
+                        </span>
+                        <span className="text-[16px] leading-[1.42] text-[#1a1a1a]">
+                          Guardar mi información de pago para futuras compras
+                        </span>
+                      </label>
+
+                      <div className="-mx-[16px] mt-[16px] flex items-center gap-[14px] border-t border-[#e5e5e5] px-[16px] pb-[14px] pt-[18px]">
+                        <button
+                          type="button"
+                          onClick={() => setMethod("gpay")}
+                          className="flex w-full items-center gap-[14px] text-left"
+                        >
+                          <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white transition-all duration-200 ease-out ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
+                          <span className="flex items-center gap-[9px] text-[16px] text-[#1a1a1a]">
+                            <span className="flex h-[17px] items-center rounded-[3px] border border-[#111] bg-white px-[4px]">
+                              <AppleGlyph size={11} />
+                              <span className="ml-[1px] text-[11px] font-medium leading-none tracking-[-0.03em]">Pay</span>
+                            </span>
+                            Apple Pay
+                          </span>
+                        </button>
                       </div>
                     </div>
 
-                    <label className="mt-[18px] flex cursor-pointer items-start gap-[12px]">
-                      <span className="relative mt-[2px] flex h-[19px] w-[19px] shrink-0 items-center justify-center">
-                        <input
-                          type="checkbox"
-                          checked={save}
-                          onChange={(e) => setSave(e.target.checked)}
-                          className="peer h-[19px] w-[19px] cursor-pointer appearance-none rounded-[4px] border border-[#c9c9c9] bg-white transition-colors duration-200 checked:border-[#111] checked:bg-[#111]"
-                        />
-                        <Check className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity duration-200 peer-checked:opacity-100" strokeWidth={3.4} />
-                      </span>
-                      <span className="text-[16px] leading-[1.42] text-[#1a1a1a]">
-                        Guardar mi información de pago para futuras compras
-                      </span>
-                    </label>
-
-                    <div className="-mx-[16px] mt-[16px] flex items-center gap-[14px] border-t border-[#e5e5e5] px-[16px] pb-[14px] pt-[18px]">
-                      <button
-                        type="button"
-                        onClick={() => setMethod("gpay")}
-                        className="flex w-full items-center gap-[14px] text-left"
+                    {error && (
+                      <p
+                        role="alert"
+                        style={{ animation: "vh-shake .28s ease-out" }}
+                        className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-[#df1b41]"
                       >
-                        <span className={`flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full border bg-white transition-all duration-200 ease-out ${method === "gpay" ? "border-[5.5px] border-[#111]" : "border-[1.5px] border-[#c9c9c9]"}`} aria-hidden="true" />
-                        <span className="flex items-center gap-[9px] text-[16px] text-[#1a1a1a]">
-                          <span className="flex h-[17px] items-center rounded-[3px] border border-[#111] bg-white px-[4px]">
-                            <AppleGlyph size={11} />
-                            <span className="ml-[1px] text-[11px] font-medium leading-none tracking-[-0.03em]">Pay</span>
+                        <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" /> {error}
+                      </p>
+                    )}
+
+                    <div className="mt-[20px] overflow-hidden rounded-[10px] border border-[#e5e5e5]">
+                      <div className="px-[13px] pb-[13px] pt-[13px]">
+                        <p className="mb-[6px] text-[14.5px] text-[#1a1a1a]">Número de teléfono</p>
+                        <div className="flex h-[44px] items-center gap-[9px] rounded-[9px] border border-[#e5e5e5] pl-[10px] pr-[9px]">
+                          <span className="flex shrink-0 items-center gap-[5px] text-[14px] text-[#1a1a1a]">
+                            <span className="text-[17px] leading-none">{country.flag}</span>
+                            <span className="tabular-nums text-[#6b6b6b]">+{country.dial}</span>
                           </span>
-                          Apple Pay
-                        </span>
-                      </button>
+                          <input
+                            id="phone"
+                            type="tel"
+                            placeholder={country.placeholder}
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, "").slice(0, 15))}
+                            autoComplete="tel"
+                            inputMode="tel"
+                            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
+                          />
+                          <span className="shrink-0 rounded-[6px] border border-[#dcdcdc] px-[8px] py-[5px] text-[14px] leading-none text-[#8a8a8a]">Opcional</span>
+                        </div>
+                      </div>
+                      <p className="border-t border-[#e5e5e5] px-[13px] py-[13px] text-[14.5px] leading-[1.55] text-[#4a4a4a]">
+                        Al proporcionar mi número de teléfono, acepto crear una cuenta y guardar mi información de pago en Link, sujeto a las{" "}
+                        <button type="button" onClick={() => setLegal("terms")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Condiciones</button> y la{" "}
+                        <button type="button" onClick={() => setLegal("privacy")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Política de privacidad</button>.
+                      </p>
                     </div>
+
+                    <p className="mt-[24px] px-[11px] text-center text-[15.5px] leading-[1.55] text-[#4a4a4a]">
+                      Si te suscribes, autorizas a Monite a cobrarte en {currency} a la tasa de cambio indicada o a la tasa de cambio vigente en el momento de la facturación, de acuerdo con las condiciones hasta su cancelación.
+                    </p>
                   </div>
 
-                  {error && (
-                    <p
+                  {incomplete && (
+                    <div
+                      id="vh-declined"
                       role="alert"
-                      style={{ animation: "vh-shake .28s ease-out" }}
-                      className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-[#df1b41]"
+                      className="vh-in mt-[22px] flex items-start gap-3 rounded-[10px] border border-[#f6d3d9] bg-[#fff5f6] p-[13px]"
                     >
-                      <AlertCircle className="mt-[1px] h-3.5 w-3.5 shrink-0" /> {error}
-                    </p>
+                      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[#df1b41]/35">
+                        <TriangleAlert className="h-[13px] w-[13px] text-[#df1b41]" strokeWidth={2.4} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[14.5px] font-semibold leading-tight text-[#1a1a1a]">Pago incompleto</p>
+                        <p className="mt-[3px] text-[13.5px] leading-snug text-[#6b6b6b]">
+                          No se pudo completar la compra. Tu banco no autorizó el cargo.
+                        </p>
+                      </div>
+                    </div>
                   )}
 
-                  <div className="mt-[20px] overflow-hidden rounded-[10px] border border-[#e5e5e5]">
-                    <div className="px-[13px] pb-[13px] pt-[13px]">
-                      <p className="mb-[6px] text-[14.5px] text-[#1a1a1a]">Número de teléfono</p>
-                      <div className="flex h-[44px] items-center gap-[9px] rounded-[9px] border border-[#e5e5e5] pl-[10px] pr-[9px]">
-                        <span className="flex shrink-0 items-center gap-[5px] text-[14px] text-[#1a1a1a]">
-                          <span className="text-[17px] leading-none">{country.flag}</span>
-                          <span className="tabular-nums text-[#6b6b6b]">+{country.dial}</span>
-                        </span>
-                        <input
-                          id="phone"
-                          type="tel"
-                          placeholder={country.placeholder}
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, "").slice(0, 15))}
-                          autoComplete="tel"
-                          inputMode="tel"
-                          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1a1a1a] outline-none placeholder:text-[#9b9b9b]"
-                        />
-                        <span className="shrink-0 rounded-[6px] border border-[#dcdcdc] px-[8px] py-[5px] text-[14px] leading-none text-[#8a8a8a]">Opcional</span>
-                      </div>
-                    </div>
-                    <p className="border-t border-[#e5e5e5] px-[13px] py-[13px] text-[14.5px] leading-[1.55] text-[#4a4a4a]">
-                      Al proporcionar mi número de teléfono, acepto crear una cuenta y guardar mi información de pago en Link, sujeto a las{" "}
-                      <button type="button" onClick={() => setLegal("terms")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Condiciones</button> y la{" "}
-                      <button type="button" onClick={() => setLegal("privacy")} className="underline decoration-[#1a1a1a]/60 underline-offset-[3px]">Política de privacidad</button>.
-                    </p>
-                  </div>
-
-                  <p className="mt-[24px] px-[11px] text-center text-[15.5px] leading-[1.55] text-[#4a4a4a]">
-                    Si te suscribes, autorizas a Valhalla a cobrarte en {currency} a la tasa de cambio indicada o a la tasa de cambio vigente en el momento de la facturación, de acuerdo con las condiciones hasta su cancelación.
-                  </p>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995] disabled:cursor-wait disabled:bg-[#4f42d0]"
-                  >
-                    {loading ? (
-                      <>
-                        <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
-                        Procesando…
-                      </>
-                    ) : (
-                      "Suscribirse"
-                    )}
-                  </button>
+                  {incomplete ? (
+                    <button
+                      type="button"
+                      onClick={retry}
+                      className="mt-3 flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995]"
+                    >
+                      <RotateCcw className="h-[17px] w-[17px]" /> Reintentar
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="mt-[22px] flex h-[54px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#5b4ce0] text-[18px] font-medium text-white transition-all duration-200 ease-out hover:bg-[#4f42d0] active:scale-[0.995] disabled:cursor-wait disabled:bg-[#4f42d0]"
+                    >
+                      {loading ? (
+                        <>
+                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/35 border-t-white" />
+                          Procesando…
+                        </>
+                      ) : (
+                        "Suscribirse"
+                      )}
+                    </button>
+                  )}
 
                   <p className="mt-[24px] flex items-center justify-center gap-[16px] text-[16px] text-[#4a4a4a]">
                     <span className="flex items-center gap-[6px]">
@@ -1158,13 +1190,16 @@ const Login = () => {
                       </button>
                       <h1 className="text-[17px] font-semibold tracking-[-0.015em] text-white">Agregar pago</h1>
                       <button
-                        type="submit"
+                        type={incomplete ? "button" : "submit"}
+                        onClick={incomplete ? retry : undefined}
                         disabled={loading}
-                        aria-label="Guardar forma de pago"
+                        aria-label={incomplete ? "Reintentar" : "Guardar forma de pago"}
                         className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#0a84ff] text-white transition-opacity duration-200 active:opacity-75 disabled:opacity-45"
                       >
                         {loading ? (
                           <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                        ) : incomplete ? (
+                          <RotateCcw className="h-[19px] w-[19px]" strokeWidth={2.6} />
                         ) : (
                           <Check className="h-[22px] w-[22px]" strokeWidth={2.9} />
                         )}
@@ -1172,323 +1207,353 @@ const Login = () => {
                     </div>
                   </div>
 
-                  <div className={`px-4 pt-4 transition-opacity duration-300 ${loading ? "pointer-events-none opacity-60" : ""}`}>
-                    <div className="flex items-center gap-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#3a3a3c]"><HeartLogo /></div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-medium leading-tight text-white">Valhalla Pro</p>
-                        <p className="mt-1 text-[12.5px] leading-tight text-[#8e8e93]">
-                          {annual ? "Suscripción anual" : "Suscripción mensual"} · Ref {ref}
-                        </p>
+                  <div className="px-4 pt-4">
+                    <div className={`transition-opacity duration-300 ${locked ? "pointer-events-none opacity-60" : ""}`}>
+                      <div className="flex items-center gap-3 rounded-[12px] bg-[#2c2c2e] px-4 py-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#3a3a3c]"><HeartLogo /></div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-medium leading-tight text-white">Monite/Proxy</p>
+                          <p className="mt-1 text-[12.5px] leading-tight text-[#8e8e93]">
+                            {annual ? "Suscripción anual" : "Suscripción mensual"}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-[15px] font-semibold leading-tight text-white tabular-nums">{amountDue}</p>
+                          <p className="mt-1 text-[11.5px] leading-tight text-[#8e8e93]">{period}</p>
+                        </div>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-[15px] font-semibold leading-tight text-white tabular-nums">{amountDue}</p>
-                        <p className="mt-1 text-[11.5px] leading-tight text-[#8e8e93]">{period}</p>
-                      </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setLegal("details")}
-                      className="mt-2 flex w-full items-center justify-center gap-1 rounded-[10px] py-2 text-[14px] text-[#0a84ff] active:opacity-60"
-                    >
-                      Detalles
-                      <ChevronDown className="h-[15px] w-[15px]" strokeWidth={2.4} />
-                    </button>
-
-                    <p className="mb-2 mt-3 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Forma de pago</p>
-
-                    <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
                       <button
                         type="button"
-                        onClick={() => setMethod("card")}
-                        className="flex w-full items-center gap-3 px-4 py-[13px] text-left active:bg-[#333335]"
+                        onClick={() => setLegal("details")}
+                        className="mt-2 flex w-full items-center justify-center gap-1 rounded-[10px] py-2 text-[14px] text-[#0a84ff] active:opacity-60"
                       >
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[17px] leading-tight text-white">Tarjeta de crédito o débito</span>
-                          <span className="mt-0.5 block text-[13px] leading-tight text-[#8e8e93]">Cualquier banco o emisor</span>
-                        </span>
-                        {method === "card" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
+                        Detalles
+                        <ChevronDown className="h-[15px] w-[15px]" strokeWidth={2.4} />
                       </button>
-                      <div className={sep} />
-                      <button
-                        type="button"
-                        onClick={() => setMethod("gpay")}
-                        className="flex w-full items-center gap-3 px-4 py-[13px] text-left active:bg-[#333335]"
-                      >
-                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-white"><AppleGlyph size={19} /></span>
-                        <span className="min-w-0 flex-1 text-[17px] leading-tight text-white">Apple Pay</span>
-                        {method === "gpay" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
-                      </button>
-                    </div>
 
-                    {method === "card" && (
-                      <div id="f-card" className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                      <p className="mb-2 mt-3 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Forma de pago</p>
+
+                      <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                        <button
+                          type="button"
+                          onClick={() => setMethod("card")}
+                          className="flex w-full items-center gap-3 px-4 py-[13px] text-left active:bg-[#333335]"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[17px] leading-tight text-white">Tarjeta de crédito o débito</span>
+                            <span className="mt-0.5 block text-[13px] leading-tight text-[#8e8e93]">Cualquier banco o emisor</span>
+                          </span>
+                          {method === "card" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
+                        </button>
+                        <div className={sep} />
+                        <button
+                          type="button"
+                          onClick={() => setMethod("gpay")}
+                          className="flex w-full items-center gap-3 px-4 py-[13px] text-left active:bg-[#333335]"
+                        >
+                          <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-white"><AppleGlyph size={19} /></span>
+                          <span className="min-w-0 flex-1 text-[17px] leading-tight text-white">Apple Pay</span>
+                          {method === "gpay" && <Check className="h-[22px] w-[22px] shrink-0 text-[#0a84ff] vh-pop" strokeWidth={2.9} />}
+                        </button>
+                      </div>
+
+                      {method === "card" && (
+                        <div id="f-card" className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                          <div className={row}>
+                            <label htmlFor="cc-number" className={label}>Número</label>
+                            <input
+                              id="cc-number"
+                              type="text"
+                              placeholder="Obligatorio"
+                              value={card}
+                              onChange={(e) => setCard(formatCardBranded(e.target.value))}
+                              autoComplete="cc-number"
+                              inputMode="numeric"
+                              autoCapitalize="off"
+                              spellCheck={false}
+                              maxLength={23}
+                              aria-invalid={field === "card"}
+                              className={`${input} vh-no-spin tracking-[0.02em]`}
+                            />
+                            {brand ? <Logo brand={brand} /> : <CardGlyph />}
+                          </div>
+                          <div className={sep} />
+                          <div id="f-exp" className={row}>
+                            <label htmlFor="cc-exp" className={label}>Vence</label>
+                            <input
+                              id="cc-exp"
+                              type="text"
+                              placeholder="MM/AA"
+                              value={expiry}
+                              onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                              autoComplete="cc-exp"
+                              inputMode="numeric"
+                              maxLength={5}
+                              aria-invalid={field === "exp"}
+                              className={`${input} vh-no-spin`}
+                            />
+                          </div>
+                          <div className={sep} />
+                          <div id="f-cvc" className={row}>
+                            <label htmlFor="cc-cvc" className={label}>CVV</label>
+                            <input
+                              id="cc-cvc"
+                              type="text"
+                              placeholder="Código de seguridad"
+                              value={cvv}
+                              onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
+                              autoComplete="cc-csc"
+                              inputMode="numeric"
+                              maxLength={cvvMax}
+                              aria-invalid={field === "cvc"}
+                              className={`${input} vh-no-spin`}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Titular de la tarjeta</p>
+                      <div id="f-holder" className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
                         <div className={row}>
-                          <label htmlFor="cc-number" className={label}>Número</label>
                           <input
-                            id="cc-number"
+                            id="cc-name"
                             type="text"
-                            placeholder="Obligatorio"
-                            value={card}
-                            onChange={(e) => setCard(formatCardBranded(e.target.value))}
-                            autoComplete="cc-number"
-                            inputMode="numeric"
-                            autoCapitalize="off"
+                            placeholder="Nombre completo"
+                            value={holder}
+                            onChange={(e) => setHolder(e.target.value.toUpperCase())}
+                            autoComplete="cc-name"
+                            autoCapitalize="characters"
                             spellCheck={false}
-                            maxLength={23}
-                            aria-invalid={field === "card"}
-                            className={`${input} vh-no-spin tracking-[0.02em]`}
+                            maxLength={40}
+                            aria-invalid={field === "holder"}
+                            className={`${input} pl-0 text-left uppercase placeholder:normal-case`}
                           />
-                          {brand ? <Logo brand={brand} /> : <CardGlyph />}
+                        </div>
+                      </div>
+
+                      <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">País</p>
+                      <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                        <div className="flex items-center gap-3 px-4">
+                          <span className="min-w-0 flex-1 truncate text-[17px] text-white">
+                            {country.flag} {country.name}
+                          </span>
+                          <span className="shrink-0 text-[15px] tabular-nums text-[#8e8e93]">+{country.dial}</span>
+                          <div className="relative w-[22px] shrink-0">
+                            <select
+                              id="country"
+                              aria-label="País"
+                              value={country.code}
+                              onChange={(e) => {
+                                const c = findCountry(e.target.value) ?? FALLBACK_COUNTRY;
+                                setCountry(c);
+                                setCurrency(c.code === "HN" ? "HNL" : "USD");
+                              }}
+                              className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                            >
+                              {COUNTRIES.map((c) => (
+                                <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
+                              ))}
+                            </select>
+                            <ChevronDown className="pointer-events-none h-[17px] w-[17px] text-[#8e8e93]" strokeWidth={2.4} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Dirección de facturación</p>
+                      <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                        <div id="f-address" className={row}>
+                          <input
+                            id="address"
+                            type="text"
+                            placeholder="Línea 1 de dirección"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            autoComplete="street-address"
+                            maxLength={80}
+                            aria-invalid={field === "address"}
+                            className={`${input} pl-0 text-left`}
+                          />
                         </div>
                         <div className={sep} />
-                        <div id="f-exp" className={row}>
-                          <label htmlFor="cc-exp" className={label}>Vence</label>
-                          <input
-                            id="cc-exp"
-                            type="text"
-                            placeholder="MM/AA"
-                            value={expiry}
-                            onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                            autoComplete="cc-exp"
-                            inputMode="numeric"
-                            maxLength={5}
-                            aria-invalid={field === "exp"}
-                            className={`${input} vh-no-spin`}
-                          />
-                        </div>
-                        <div className={sep} />
-                        <div id="f-cvc" className={row}>
-                          <label htmlFor="cc-cvc" className={label}>CVV</label>
-                          <input
-                            id="cc-cvc"
-                            type="text"
-                            placeholder="Código de seguridad"
-                            value={cvv}
-                            onChange={(e) => setCvv(onlyDigits(e.target.value, cvvMax))}
-                            autoComplete="cc-csc"
-                            inputMode="numeric"
-                            maxLength={cvvMax}
-                            aria-invalid={field === "cvc"}
-                            className={`${input} vh-no-spin`}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Titular de la tarjeta</p>
-                    <div id="f-holder" className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
-                      <div className={row}>
-                        <input
-                          id="cc-name"
-                          type="text"
-                          placeholder="Nombre completo"
-                          value={holder}
-                          onChange={(e) => setHolder(e.target.value.toUpperCase())}
-                          autoComplete="cc-name"
-                          autoCapitalize="characters"
-                          spellCheck={false}
-                          maxLength={40}
-                          aria-invalid={field === "holder"}
-                          className={`${input} pl-0 text-left uppercase placeholder:normal-case`}
-                        />
-                      </div>
-                    </div>
-
-                    <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">País</p>
-                    <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
-                      <div className="flex items-center gap-3 px-4">
-                        <span className="min-w-0 flex-1 truncate text-[17px] text-white">
-                          {country.flag} {country.name}
-                        </span>
-                        <span className="shrink-0 text-[15px] tabular-nums text-[#8e8e93]">+{country.dial}</span>
-                        <div className="relative w-[22px] shrink-0">
-                          <select
-                            id="country"
-                            aria-label="País"
-                            value={country.code}
-                            onChange={(e) => {
-                              const c = findCountry(e.target.value) ?? FALLBACK_COUNTRY;
-                              setCountry(c);
-                              setCurrency(c.code === "HN" ? "HNL" : "USD");
-                            }}
-                            className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                          >
-                            {COUNTRIES.map((c) => (
-                              <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
-                            ))}
-                          </select>
-                          <ChevronDown className="pointer-events-none h-[17px] w-[17px] text-[#8e8e93]" strokeWidth={2.4} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mb-2 mt-5 px-1 text-[13px] font-medium uppercase tracking-[0.03em] text-[#8e8e93]">Dirección de facturación</p>
-                    <div className="overflow-hidden rounded-[12px] bg-[#2c2c2e]">
-                      <div id="f-address" className={row}>
-                        <input
-                          id="address"
-                          type="text"
-                          placeholder="Línea 1 de dirección"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          autoComplete="street-address"
-                          maxLength={80}
-                          aria-invalid={field === "address"}
-                          className={`${input} pl-0 text-left`}
-                        />
-                      </div>
-                      <div className={sep} />
-                      <div className={row}>
-                        <input
-                          id="address2"
-                          type="text"
-                          placeholder="Línea 2 (opcional)"
-                          value={address2}
-                          onChange={(e) => setAddress2(e.target.value)}
-                          autoComplete="address-line2"
-                          maxLength={80}
-                          className={`${input} pl-0 text-left`}
-                        />
-                      </div>
-                      <div className={sep} />
-                      <div className={row}>
-                        <input
-                          id="city"
-                          type="text"
-                          placeholder="Ciudad"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          autoComplete="address-level2"
-                          maxLength={60}
-                          className={`${input} pl-0 text-left`}
-                        />
-                      </div>
-                      <div className={sep} />
-                      {country.code === "HN" ? (
-                        <div className="relative flex items-center">
-                          <select
-                            id="department"
-                            value={department}
-                            onChange={(e) => setDepartment(e.target.value)}
-                            className={`h-[47px] w-full cursor-pointer appearance-none bg-transparent px-4 pr-11 text-[17px] outline-none ${department ? "text-white" : "text-[#7d7d82]"}`}
-                          >
-                            <option value="" className="bg-[#1c1c1e]">Departamento</option>
-                            {DEPARTMENTS.map((d) => <option key={d} value={d} className="bg-[#1c1c1e]">{d}</option>)}
-                          </select>
-                          <ChevronDown className="pointer-events-none absolute right-4 h-[17px] w-[17px] text-[#8e8e93]" strokeWidth={2.4} />
-                        </div>
-                      ) : (
                         <div className={row}>
                           <input
-                            id="department"
+                            id="address2"
                             type="text"
-                            placeholder="Estado / Provincia"
-                            value={department}
-                            onChange={(e) => setDepartment(e.target.value)}
-                            autoComplete="address-level1"
+                            placeholder="Línea 2 (opcional)"
+                            value={address2}
+                            onChange={(e) => setAddress2(e.target.value)}
+                            autoComplete="address-line2"
+                            maxLength={80}
+                            className={`${input} pl-0 text-left`}
+                          />
+                        </div>
+                        <div className={sep} />
+                        <div className={row}>
+                          <input
+                            id="city"
+                            type="text"
+                            placeholder="Ciudad"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            autoComplete="address-level2"
                             maxLength={60}
                             className={`${input} pl-0 text-left`}
                           />
                         </div>
+                        <div className={sep} />
+                        {country.code === "HN" ? (
+                          <div className="relative flex items-center">
+                            <select
+                              id="department"
+                              value={department}
+                              onChange={(e) => setDepartment(e.target.value)}
+                              className={`h-[47px] w-full cursor-pointer appearance-none bg-transparent px-4 pr-11 text-[17px] outline-none ${department ? "text-white" : "text-[#7d7d82]"}`}
+                            >
+                              <option value="" className="bg-[#1c1c1e]">Departamento</option>
+                              {DEPARTMENTS.map((d) => <option key={d} value={d} className="bg-[#1c1c1e]">{d}</option>)}
+                            </select>
+                            <ChevronDown className="pointer-events-none absolute right-4 h-[17px] w-[17px] text-[#8e8e93]" strokeWidth={2.4} />
+                          </div>
+                        ) : (
+                          <div className={row}>
+                            <input
+                              id="department"
+                              type="text"
+                              placeholder="Estado / Provincia"
+                              value={department}
+                              onChange={(e) => setDepartment(e.target.value)}
+                              autoComplete="address-level1"
+                              maxLength={60}
+                              className={`${input} pl-0 text-left`}
+                            />
+                          </div>
+                        )}
+                        <div className={sep} />
+                        <div id="f-zip" className={row}>
+                          <input
+                            id="zip"
+                            type="text"
+                            placeholder="Código postal"
+                            value={zip}
+                            onChange={(e) => setZip(e.target.value.toUpperCase())}
+                            autoComplete="postal-code"
+                            inputMode="numeric"
+                            maxLength={10}
+                            aria-invalid={field === "zip"}
+                            className={`${input} pl-0 text-left`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
+                        <div className={row}>
+                          <span className="flex shrink-0 items-center gap-[5px] text-[15px] text-white">
+                            <span className="text-[17px] leading-none">{country.flag}</span>
+                            <span className="tabular-nums text-[#8e8e93]">+{country.dial}</span>
+                          </span>
+                          <input
+                            id="phone"
+                            type="tel"
+                            placeholder="Teléfono (opcional)"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, "").slice(0, 15))}
+                            autoComplete="tel"
+                            inputMode="tel"
+                            className={`${input} pl-0 text-left`}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center gap-3 rounded-[12px] bg-[#2c2c2e] px-4 py-[11px]">
+                        <span className="min-w-0 flex-1 text-[15.5px] leading-snug text-white">Guardar esta forma de pago</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={save}
+                          aria-label="Guardar esta forma de pago"
+                          onClick={() => setSave((v) => !v)}
+                          className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ease-out ${save ? "bg-[#30d158]" : "bg-[#48484a]"}`}
+                        >
+                          <span
+                            className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-[left] duration-200 ease-out"
+                            style={{ left: save ? "22px" : "2px" }}
+                          />
+                        </button>
+                      </div>
+
+                      {error && (
+                        <p
+                          role="alert"
+                          style={{ animation: "vh-shake .28s ease-out" }}
+                          className="mt-3 flex items-start gap-1.5 px-1 text-[13.5px] leading-snug text-[#ff453a]"
+                        >
+                          <AlertCircle className="mt-[2px] h-3.5 w-3.5 shrink-0" /> {error}
+                        </p>
                       )}
-                      <div className={sep} />
-                      <div id="f-zip" className={row}>
-                        <input
-                          id="zip"
-                          type="text"
-                          placeholder="Código postal"
-                          value={zip}
-                          onChange={(e) => setZip(e.target.value.toUpperCase())}
-                          autoComplete="postal-code"
-                          inputMode="numeric"
-                          maxLength={10}
-                          aria-invalid={field === "zip"}
-                          className={`${input} pl-0 text-left`}
-                        />
+
+                      <div className="mt-5 space-y-3.5 px-1 text-[13.5px] leading-[1.5] text-[#8e8e93]">
+                        <p>Es posible que tu forma de pago se use para confirmar tu edad y tu elegibilidad para los servicios de Monite.</p>
+                        <p>Es posible que se use tu dirección IP para calcular tu ubicación, lo cual ayuda a determinar la configuración regional requerida para tu cuenta.</p>
+                        <p>
+                          No se te cobrará nada hasta que realices una compra. Autorizas a Monite a realizar cargos a esta forma de pago por las transacciones con costo y, si hay algún problema, a usar tu siguiente forma de pago elegible.{" "}
+                          <button type="button" onClick={() => setLegal("terms")} className="text-[#0a84ff] active:opacity-60">Obtén detalles…</button>
+                        </p>
+                        <p>
+                          Al continuar aceptas las{" "}
+                          <button type="button" onClick={() => setLegal("terms")} className="text-[#0a84ff] active:opacity-60">Condiciones</button>{" "}
+                          y la{" "}
+                          <button type="button" onClick={() => setLegal("privacy")} className="text-[#0a84ff] active:opacity-60">Política de privacidad</button>.
+                        </p>
+                        <p>Si esta forma de pago ya está asociada a otra cuenta, es posible que se le notifique al titular de esa cuenta.</p>
                       </div>
                     </div>
 
-                    <div className="mt-4 overflow-hidden rounded-[12px] bg-[#2c2c2e]">
-                      <div className={row}>
-                        <span className="flex shrink-0 items-center gap-[5px] text-[15px] text-white">
-                          <span className="text-[17px] leading-none">{country.flag}</span>
-                          <span className="tabular-nums text-[#8e8e93]">+{country.dial}</span>
-                        </span>
-                        <input
-                          id="phone"
-                          type="tel"
-                          placeholder="Teléfono (opcional)"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value.replace(/[^\d\s-]/g, "").slice(0, 15))}
-                          autoComplete="tel"
-                          inputMode="tel"
-                          className={`${input} pl-0 text-left`}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-3 rounded-[12px] bg-[#2c2c2e] px-4 py-[11px]">
-                      <span className="min-w-0 flex-1 text-[15.5px] leading-snug text-white">Guardar esta forma de pago</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={save}
-                        aria-label="Guardar esta forma de pago"
-                        onClick={() => setSave((v) => !v)}
-                        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ease-out ${save ? "bg-[#30d158]" : "bg-[#48484a]"}`}
-                      >
-                        <span
-                          className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-[left] duration-200 ease-out"
-                          style={{ left: save ? "22px" : "2px" }}
-                        />
-                      </button>
-                    </div>
-
-                    {error && (
-                      <p
+                    {incomplete && (
+                      <div
+                        id="vh-declined"
                         role="alert"
-                        style={{ animation: "vh-shake .28s ease-out" }}
-                        className="mt-3 flex items-start gap-1.5 px-1 text-[13.5px] leading-snug text-[#ff453a]"
+                        className="vh-in mt-5 flex items-start gap-3 rounded-[12px] bg-[#2c2c2e] p-[13px]"
                       >
-                        <AlertCircle className="mt-[2px] h-3.5 w-3.5 shrink-0" /> {error}
-                      </p>
+                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[#ff453a]/45">
+                          <TriangleAlert className="h-[13px] w-[13px] text-[#ff453a]" strokeWidth={2.4} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[14.5px] font-semibold leading-tight text-white">Pago incompleto</p>
+                          <p className="mt-[3px] text-[13.5px] leading-snug text-[#8e8e93]">
+                            No se pudo completar la compra. Tu banco no autorizó el cargo.
+                          </p>
+                        </div>
+                      </div>
                     )}
 
-                    <div className="mt-5 space-y-3.5 px-1 text-[13.5px] leading-[1.5] text-[#8e8e93]">
-                      <p>Es posible que tu forma de pago se use para confirmar tu edad y tu elegibilidad para los servicios de Valhalla.</p>
-                      <p>Es posible que se use tu dirección IP para calcular tu ubicación, lo cual ayuda a determinar la configuración regional requerida para tu cuenta.</p>
-                      <p>
-                        No se te cobrará nada hasta que realices una compra. Autorizas a Valhalla a realizar cargos a esta forma de pago por las transacciones con costo y, si hay algún problema, a usar tu siguiente forma de pago elegible.{" "}
-                        <button type="button" onClick={() => setLegal("terms")} className="text-[#0a84ff] active:opacity-60">Obtén detalles…</button>
-                      </p>
-                      <p>
-                        Al continuar aceptas las{" "}
-                        <button type="button" onClick={() => setLegal("terms")} className="text-[#0a84ff] active:opacity-60">Condiciones</button>{" "}
-                        y la{" "}
-                        <button type="button" onClick={() => setLegal("privacy")} className="text-[#0a84ff] active:opacity-60">Política de privacidad</button>.
-                      </p>
-                      <p>Si esta forma de pago ya está asociada a otra cuenta, es posible que se le notifique al titular de esa cuenta.</p>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80 disabled:opacity-60"
-                    >
-                      {loading ? (
-                        <>
-                          <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                          Procesando…
-                        </>
-                      ) : (
-                        "Agregar tarjeta"
-                      )}
-                    </button>
+                    {incomplete ? (
+                      <button
+                        type="button"
+                        onClick={retry}
+                        className="mt-3 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80"
+                      >
+                        <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="mt-6 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80 disabled:opacity-60"
+                      >
+                        {loading ? (
+                          <>
+                            <span className="h-[17px] w-[17px] animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                            Procesando…
+                          </>
+                        ) : (
+                          "Agregar tarjeta"
+                        )}
+                      </button>
+                    )}
 
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#6d6d72]">
-                      <Lock className="h-3 w-3" /> Conexión cifrada · Ref {ref}
+                      <Lock className="h-3 w-3" /> Conexión cifrada
                     </p>
                   </div>
                 </div>
@@ -1528,7 +1593,7 @@ const Login = () => {
                 <div className="space-y-4">
                   <div className={`rounded-[12px] p-4 ${design === "ios" ? "bg-[#2c2c2e]" : "bg-[#f7f7f7]"}`}>
                     <div className={`flex items-center justify-between text-[15px] ${design === "ios" ? "text-white" : "text-[#1a1a1a]"}`}>
-                      <span>Valhalla Pro</span>
+                      <span>Monite/Proxy</span>
                       <span className="tabular-nums">{amountDue}</span>
                     </div>
                     <div className={`mt-2 flex items-center justify-between text-[13.5px] ${design === "ios" ? "text-[#8e8e93]" : "text-[#6b6b6b]"}`}>
@@ -1597,7 +1662,7 @@ const Login = () => {
                   <p className={design === "ios" ? "text-[#8e8e93]" : "text-[#8a8a8a]"}>Última actualización: {new Date().toLocaleDateString()}</p>
                   {legal === "terms" ? (
                     <>
-                      <p>Al agregar una forma de pago autorizas a Valhalla a guardar los datos de la tarjeta para las compras que realices dentro del servicio.</p>
+                      <p>Al agregar una forma de pago autorizas a Monite a guardar los datos de la tarjeta para las compras que realices dentro del servicio.</p>
                       <p>No se realiza ningún cargo al agregar la tarjeta. El cargo se efectúa únicamente cuando confirmas una compra.</p>
                       <p>La suscripción se renueva de forma automática por periodos iguales hasta que la canceles. La cancelación surte efecto al final del periodo en curso.</p>
                       <p>Si el cobro falla, se intentará con la siguiente forma de pago disponible en tu cuenta. Puedes actualizar o eliminar la tarjeta en cualquier momento.</p>
@@ -1628,98 +1693,6 @@ const Login = () => {
                 Listo
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ---------- PAGO INCOMPLETO (hoja estilo App Store) ---------- */}
-      {step === "pay" && incomplete && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center"
-          style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', sans-serif" }}
-        >
-          <div className="vh-veil absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={goBack} />
-
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vh-incomplete-title"
-            className="vh-sheet relative w-full max-w-[430px] overflow-hidden rounded-t-[20px] bg-[#1c1c1e] pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-8px_40px_rgba(0,0,0,0.5)]"
-          >
-            <div className="flex justify-center pt-[7px]">
-              <span className="h-[5px] w-[36px] rounded-full bg-[#3a3a3c]" />
-            </div>
-
-            <div className="flex items-center justify-between px-4 pb-3 pt-2">
-              <span className="text-[17px] font-semibold text-white">App Store</span>
-              <button
-                type="button"
-                onClick={goBack}
-                className="text-[17px] text-[#0a84ff] transition-opacity duration-200 active:opacity-60"
-              >
-                Cancelar
-              </button>
-            </div>
-
-            <div className="mx-4 flex items-center gap-3 border-t border-white/[0.08] py-3">
-              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] bg-[#3a3a3c]">
-                <HeartLogo />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium leading-tight text-white">Valhalla Pro</p>
-                <p className="mt-[2px] truncate text-[13px] leading-tight text-[#8e8e93]">Valhalla · APP</p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-[15px] font-medium leading-tight text-white tabular-nums">{amountDue}</p>
-                <p className="mt-[2px] text-[12px] leading-tight text-[#8e8e93]">{annual ? "Anual" : "Mensual"}</p>
-              </div>
-            </div>
-
-            <div className="mx-4 flex items-center justify-between border-t border-white/[0.08] py-3">
-              <span className="text-[15px] text-[#8e8e93]">Cuenta</span>
-              <span className="max-w-[62%] truncate text-[15px] text-white">
-                {method === "gpay" ? "Apple Pay" : holder || "—"}
-              </span>
-            </div>
-
-            <div className="px-6 pb-1 pt-7 text-center">
-              <div className="vh-pop relative mx-auto flex h-[56px] w-[56px] items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-[#ff453a]/15" style={{ animation: "vh-halo 2.2s cubic-bezier(.25,.8,.4,1) infinite" }} />
-                <span className="relative flex h-[56px] w-[56px] items-center justify-center rounded-full border-[1.5px] border-[#ff453a]/60">
-                  <TriangleAlert className="h-[26px] w-[26px] text-[#ff453a]" strokeWidth={2.2} />
-                </span>
-              </div>
-
-              <h2 id="vh-incomplete-title" className="vh-in mt-4 text-[17px] font-semibold text-white" style={{ animationDelay: "50ms" }}>
-                Pago incompleto
-              </h2>
-              <p className="vh-in mt-1 text-[13.5px] leading-[1.4] text-[#8e8e93]" style={{ animationDelay: "90ms" }}>
-                No se pudo completar la compra.
-              </p>
-
-              <p className="mt-4 font-mono text-[11.5px] text-[#6d6d72]">Ref {ref}</p>
-            </div>
-
-            <div className="mt-5 space-y-2 px-4">
-              <button
-                type="button"
-                onClick={retry}
-                className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#0a84ff] text-[17px] font-semibold text-white transition-opacity duration-200 active:opacity-80"
-              >
-                <RotateCcw className="h-[17px] w-[17px]" strokeWidth={2.6} /> Reintentar
-              </button>
-              <button
-                type="button"
-                onClick={goBack}
-                className="flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2c2c2e] text-[16px] font-medium text-[#0a84ff] transition-colors duration-200 active:bg-[#3a3a3c]"
-              >
-                Volver al inicio
-              </button>
-            </div>
-
-            <p className="mt-3.5 px-6 text-center text-[11.5px] leading-relaxed text-[#6d6d72]">
-              Si el problema continúa, contacta a tu banco con la referencia {ref}.
-            </p>
           </div>
         </div>
       )}
