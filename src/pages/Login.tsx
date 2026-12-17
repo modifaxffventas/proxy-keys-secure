@@ -345,10 +345,16 @@ const Radio = ({ on }: { on: boolean }) => (
   </span>
 );
 
-const HeartLogo = () => (
-  <svg width="24" height="21" viewBox="0 0 50 44" aria-hidden="true" style={{ transform: "rotate(-13deg)" }}>
+/** Icono de app: tile negro redondeado con el corazón de la marca. */
+const AppGlyph = ({ size = 27 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
     <defs>
-      <linearGradient id="vh-heart" x1="0.08" y1="0.95" x2="0.9" y2="0.05">
+      <clipPath id="ap-clip"><rect width="100" height="100" rx="23" /></clipPath>
+      <linearGradient id="ap-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#1b1b1d" />
+        <stop offset="1" stopColor="#000" />
+      </linearGradient>
+      <linearGradient id="ap-heart" x1="0.08" y1="0.95" x2="0.9" y2="0.05">
         <stop offset="0" stopColor="#5b2fe0" />
         <stop offset="0.3" stopColor="#7c3aed" />
         <stop offset="0.58" stopColor="#e11d48" />
@@ -356,10 +362,16 @@ const HeartLogo = () => (
         <stop offset="1" stopColor="#f9a13f" />
       </linearGradient>
     </defs>
-    <path
-      fill="url(#vh-heart)"
-      d="M25 42.4S4.2 30.6 4.2 18.4C4.2 10.9 9.9 5.4 16.6 5.4c3 0 5.7 1.3 7.2 3.5l1.2 1.9 1.2-1.9c1.5-2.2 4.2-3.5 7.2-3.5 6.7 0 12.4 5.5 12.4 13 0 12.2-20.8 24-20.8 24z"
-    />
+    <g clipPath="url(#ap-clip)">
+      <rect width="100" height="100" fill="url(#ap-bg)" />
+      <g transform="translate(50 50) rotate(-13) scale(1.28) translate(-25 -22)">
+        <path
+          fill="url(#ap-heart)"
+          d="M25 42.4S4.2 30.6 4.2 18.4C4.2 10.9 9.9 5.4 16.6 5.4c3 0 5.7 1.3 7.2 3.5l1.2 1.9 1.2-1.9c1.5-2.2 4.2-3.5 7.2-3.5 6.7 0 12.4 5.5 12.4 13 0 12.2-20.8 24-20.8 24z"
+        />
+      </g>
+    </g>
+    <rect x="0.5" y="0.5" width="99" height="99" rx="22.5" fill="none" stroke="#ffffff" strokeOpacity="0.08" />
   </svg>
 );
 
@@ -404,9 +416,9 @@ const Flag = ({ code }: { code: string }) => (code === "US" ? <FlagUS /> : <Flag
    ============================================================ */
 
 function AppleSheet({
-  price, period, holder, onClose, onConfirm,
+  price, holder, onClose, onConfirm,
 }: {
-  price: string; period: string; holder: string;
+  price: string; holder: string;
   onClose: () => void; onConfirm: () => void;
 }) {
   return (
@@ -433,19 +445,23 @@ function AppleSheet({
         <div className="flex flex-col items-center px-5 pt-3">
           <div className="relative" style={{ animation: "ap-in .5s cubic-bezier(.22,.61,.36,1) both" }}>
             <span className="absolute -inset-3 rounded-[34px] bg-[#7c3aed]/30 blur-2xl" />
-            <span className="relative flex h-[96px] w-[96px] items-center justify-center overflow-hidden rounded-[23px] bg-[#1a1a1c] shadow-[0_10px_30px_rgba(0,0,0,.55)]">
-              <HeartLogo />
+            <span className="relative block overflow-hidden rounded-[23px] shadow-[0_10px_30px_rgba(0,0,0,.55)]">
+              <AppGlyph size={96} />
             </span>
           </div>
 
-          <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">Monite/Proxy</h3>
+          <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">Acceso Proxy</h3>
+          <p className="mt-0.5 flex items-center justify-center gap-1.5 text-[15px] text-[#8e8e93]">
+            Monite/Proxy
+            <span className="flex h-[18px] items-center rounded-[4px] border border-[#8e8e93]/60 px-[4px] text-[10px] font-semibold text-[#8e8e93]">16+</span>
+          </p>
           <p className="mt-1 text-[15px] text-[#8e8e93]">Suscripción</p>
 
           <div className="mt-4 w-full rounded-[16px] bg-[#2c2c2e] px-4 py-3.5" style={{ animation: "ap-in .55s .06s cubic-bezier(.22,.61,.36,1) both" }}>
-            <p className="text-[19px] font-semibold tracking-[-0.01em]">{price} <span className="text-[15px] font-normal text-[#c7c7cc]">{period}</span></p>
+            <p className="text-[19px] font-semibold tracking-[-0.01em]">{price} <span className="text-[15px] font-normal text-[#c7c7cc]">pago único</span></p>
             <div className="my-3 h-px bg-white/10" />
             <p className="text-[13.5px] leading-[1.45] text-[#d1d1d6]">
-              Acceso Proxy con activación inmediata y entrega digital. Recibirás el comprobante con referencia al finalizar.
+              Pago único del acceso Proxy. Activación inmediata. Recibirás el comprobante con referencia al finalizar.
             </p>
             <div className="my-3 h-px bg-white/10" />
             <p className="text-[13px] text-[#8e8e93]">Titular: {holder}</p>
@@ -457,7 +473,7 @@ function AppleSheet({
           </button>
 
           <p className="mt-2.5 text-center text-[11.5px] leading-snug text-[#8e8e93]">
-            Confirmas el cargo con la tarjeta indicada.
+            Confirmas el cargo con la tarjeta indicada. No hay renovación automática.
           </p>
         </div>
       </div>
@@ -778,7 +794,7 @@ const Login = () => {
         >
           <div className="flex items-center justify-between border-b border-[#eceef1] px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <HeartLogo />
+              <AppGlyph size={22} />
               <span className="text-[13px] font-medium tracking-[-0.01em] text-[#3f4652]">Monite/Proxy</span>
             </div>
             <span className="flex items-center gap-1.5 rounded-full bg-[#edf7f1] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0f7b45]">
@@ -805,14 +821,14 @@ const Login = () => {
                   <p className="mt-1.5 text-[23px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-[#0f1520]">{amountDue}</p>
                 </div>
                 <span className="rounded-full border border-[#e3e6ea] bg-white px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[#8b929e]">
-                  {annual ? "Anual" : "Mensual"}
+                  Pago único
                 </span>
               </div>
 
               <dl className="divide-y divide-[#f0f2f5] px-4 text-[13.5px]">
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-[#69707d]">Concepto</dt>
-                  <dd className="text-right font-medium text-[#0f1520]">Monite/Proxy · {annual ? "Anual" : "Mensual"}</dd>
+                  <dd className="text-right font-medium text-[#0f1520]">Monite/Proxy · Acceso Proxy</dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-[#69707d]">Método</dt>
@@ -1002,7 +1018,9 @@ const Login = () => {
                       className="-ml-[7px] flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 active:bg-white/15">
                       <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2} />
                     </button>
-                    <span className="flex h-[27px] w-[27px] shrink-0 items-center justify-center"><HeartLogo /></span>
+                    <span className="h-[27px] w-[27px] shrink-0 overflow-hidden rounded-full ring-1 ring-white/10">
+                      <AppGlyph size={27} />
+                    </span>
                     <span className="truncate text-[15px] font-medium leading-none text-white">Monite/Proxy</span>
                   </div>
                   <button type="button" onClick={() => setLegal("details")}
@@ -1013,12 +1031,12 @@ const Login = () => {
                 </div>
 
                 <p className="mt-[20px] text-[14.5px] leading-snug text-[#a3a3a3]">
-                  Suscríbete a Monite/Proxy
+                  Suscríbete a Monite/Proxy - Acceso Proxy
                 </p>
 
                 <p className="mt-[8px] flex items-baseline justify-center gap-[7px]">
                   <span className="text-[28px] font-bold leading-none tracking-[-0.02em] text-white tabular-nums">{amountDue}</span>
-                  <span className="text-[14.5px] font-medium text-[#a3a3a3]">{period}</span>
+                  <span className="text-[14.5px] font-medium text-[#a3a3a3]">pago único</span>
                 </p>
 
                 <button type="button" onClick={() => setLegal("details")}
@@ -1046,29 +1064,6 @@ const Login = () => {
                 <p className="mx-auto mt-[11px] max-w-[330px] text-[13px] leading-[1.45] text-[#8e8e8e]">
                   1 USD = 27.9562 HNL. Los cargos pueden variar según los tipos de cambio.
                 </p>
-
-                <div className="mt-[14px] flex items-center justify-between gap-3 rounded-[10px] bg-[#262626] px-[13px] py-[11px] text-left">
-                  <div className="flex items-start gap-[10px]">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={annual}
-                      aria-label="Facturación anual"
-                      onClick={() => setAnnual((v) => !v)}
-                      className={`relative mt-[2px] h-[14px] w-[24px] shrink-0 rounded-full transition-colors duration-200 ease-out ${annual ? "bg-[#1f9d55]" : "bg-[#5c5c5c]"}`}
-                    >
-                      <span
-                        className="absolute top-[2px] h-[10px] w-[10px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.3)] transition-[left] duration-200 ease-out"
-                        style={{ left: annual ? "12px" : "2px" }}
-                      />
-                    </button>
-                    <p className="text-[13.5px] leading-[1.35] text-white">
-                      <span className="mr-[5px] inline-block rounded-[5px] bg-[#b9e8a3] px-[6px] py-[1px] text-[13.5px] font-medium text-[#1e3a10]">Ahorra 16%</span>
-                      con una facturación anual
-                    </p>
-                  </div>
-                  <p className="shrink-0 text-[13.5px] leading-tight text-white tabular-nums">{monthly}/mes</p>
-                </div>
               </div>
 
               {/* ---------- tarjeta blanca ---------- */}
@@ -1087,6 +1082,29 @@ const Login = () => {
                   <span className="h-px flex-1 bg-[#e4e4e4]" />
                   <span className="text-[11.5px] uppercase tracking-[0.09em] text-[#8a8a8a]">O bien</span>
                   <span className="h-px flex-1 bg-[#e4e4e4]" />
+                </div>
+
+                <div className="mt-[14px] flex items-center justify-between gap-3 rounded-[8px] border border-[#e0e0e0] px-[11px] py-[9px] text-left">
+                  <div className="flex items-start gap-[9px]">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={annual}
+                      aria-label="Facturación anual"
+                      onClick={() => setAnnual((v) => !v)}
+                      className={`relative mt-[2px] h-[14px] w-[24px] shrink-0 rounded-full transition-colors duration-200 ease-out ${annual ? "bg-[#1f9d55]" : "bg-[#cfcfcf]"}`}
+                    >
+                      <span
+                        className="absolute top-[2px] h-[10px] w-[10px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.3)] transition-[left] duration-200 ease-out"
+                        style={{ left: annual ? "12px" : "2px" }}
+                      />
+                    </button>
+                    <p className="text-[13px] leading-[1.35] text-[#111]">
+                      <span className="mr-[5px] inline-block rounded-[5px] bg-[#d9f5e4] px-[6px] py-[1px] text-[13px] font-medium text-[#0f7b45]">Ahorra 16%</span>
+                      con una facturación anual
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-[13px] leading-tight text-[#111] tabular-nums">{monthly}/mes</p>
                 </div>
 
                 <button type="button" onClick={() => setSave((s) => !s)}
@@ -1226,12 +1244,12 @@ const Login = () => {
                     <div className="space-y-4">
                       <div className="rounded-[12px] bg-[#f7f7f7] p-4">
                         <div className="flex items-center justify-between text-[14.5px] text-[#1a1a1a]">
-                          <span>Monite/Proxy</span>
+                          <span>Acceso Proxy</span>
                           <span className="tabular-nums">{amountDue}</span>
                         </div>
                         <div className="mt-2 flex items-center justify-between text-[13px] text-[#6b6b6b]">
-                          <span>{annual ? "Facturación anual" : "Facturación mensual"}</span>
-                          <span className="tabular-nums">{monthly} / mes</span>
+                          <span>Pago único</span>
+                          <span className="tabular-nums">{period}</span>
                         </div>
                       </div>
 
@@ -1271,7 +1289,7 @@ const Login = () => {
                         1 USD = 27.9562 HNL. Los cargos pueden variar según los tipos de cambio del emisor.
                       </p>
                       <p className="text-[13px] leading-relaxed text-[#6b6b6b]">
-                        Se hará un cargo de {amountDue} al confirmar. La suscripción se renueva automáticamente y puedes cancelarla cuando quieras.
+                        Se hará un cargo de {amountDue} al confirmar. No hay renovación automática.
                       </p>
                     </div>
                   )}
@@ -1282,7 +1300,7 @@ const Login = () => {
                       {legal === "terms" ? (
                         <>
                           <p>Al agregar una forma de pago se autoriza a Monite/Proxy a conservar los datos de la tarjeta para las compras realizadas dentro del servicio.</p>
-                          <p>El cargo se efectúa únicamente al confirmar la compra. La suscripción se renueva de forma automática por periodos iguales hasta que la canceles.</p>
+                          <p>El cargo se efectúa únicamente al confirmar la compra. El plan se cobra una sola vez y no se renueva automáticamente.</p>
                           <p>La entrega del servicio es digital e inmediata; el acceso es personal y no transferible.</p>
                           <p>Si el cobro es rechazado, se intentará con la siguiente forma de pago disponible en la cuenta. La tarjeta puede actualizarse o eliminarse en cualquier momento.</p>
                           <p>Los reembolsos se evalúan caso por caso y se procesan al mismo medio de pago utilizado, en un plazo de hasta 10 días hábiles.</p>
@@ -1313,7 +1331,6 @@ const Login = () => {
           {apple && (
             <AppleSheet
               price={amountDue}
-              period={period}
               holder={holder || "—"}
               onClose={() => setApple(false)}
               onConfirm={confirmPay}
